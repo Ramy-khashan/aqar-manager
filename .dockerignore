@@ -1,0 +1,16 @@
+.git
+.github
+.idea
+.vscode
+mobile
+**/node_modules
+**/dist
+**/coverage
+**/.env
+**/.env.*
+!**/.env.example
+backend/uploads
+backend/generated
+**/*.log
+**/*.md
+.DS_Store

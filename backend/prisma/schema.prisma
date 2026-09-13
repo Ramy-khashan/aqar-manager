@@ -1,0 +1,294 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  OWNER
+  SUPERVISOR
+  SPECIALIST
+}
+
+model User {
+  id            String   @id @default(uuid())
+  fullName      String
+  email         String   @unique
+  phone         String?  @unique
+  passwordHash  String
+  avatarUrl     String?
+  preferredLang String   @default("ar")
+  themeMode     String   @default("system")
+  fcmToken      String?
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  ownedOrganizations Organization[]         @relation("OrgOwner")
+  memberships        OrganizationMember[]
+  permissions        Permission[]
+  activityLogs       ActivityLog[]
+  notifications      Notification[]
+  assignedTasks      Task[]                 @relation("TaskAssignee")
+  assignedStages     Stage[]                @relation("StageAssignee")
+  addedExpenses      Expense[]
+  refreshTokens      RefreshToken[]
+  passwordResets     PasswordResetToken[]
+  createdInvitations Invitation[]           @relation("InvitationCreator")
+}
+
+model RefreshToken {
+  id        String    @id @default(uuid())
+  userId    String
+  tokenHash String
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([tokenHash])
+}
+
+model PasswordResetToken {
+  id        String    @id @default(uuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Organization {
+  id        String   @id @default(uuid())
+  name      String
+  logoUrl   String?
+  ownerId   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  owner         User                 @relation("OrgOwner", fields: [ownerId], references: [id])
+  properties    Property[]
+  members       OrganizationMember[]
+  propertyTypes PropertyType[]
+  invitations   Invitation[]
+  templates     StageTemplate[]
+
+  @@index([ownerId])
+}
+
+model OrganizationMember {
+  id             String   @id @default(uuid())
+  organizationId String
+  userId         String
+  role           Role
+  specialty      String?
+  invitedAt      DateTime @default(now())
+  status         String   @default("pending")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, userId])
+  @@index([userId])
+}
+
+model PropertyType {
+  id             String   @id @default(uuid())
+  organizationId String
+  key            String
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, key])
+}
+
+model StageTemplate {
+  id             String   @id @default(uuid())
+  organizationId String
+  key            String
+  stages         Json
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, key])
+}
+
+model Property {
+  id             String   @id @default(uuid())
+  organizationId String
+  name           String
+  type           String
+  address        String?
+  areaSqm        Float?
+  coverImageUrl  String?
+  images         String[]
+  status         String   @default("planning")
+  isArchived     Boolean  @default(false)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  stages       Stage[]
+  expenses     Expense[]
+  permissions  Permission[]
+  activityLogs ActivityLog[]
+  invitations  Invitation[]
+
+  @@index([organizationId, status])
+  @@index([organizationId, type])
+}
+
+model Stage {
+  id               String    @id @default(uuid())
+  propertyId       String
+  name             String
+  order            Int
+  status           String    @default("not_started")
+  startDate        DateTime?
+  deadline         DateTime?
+  budgetMin        Decimal?  @db.Decimal(14, 2)
+  budgetMax        Decimal?  @db.Decimal(14, 2)
+  assignedToUserId String?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  property  Property     @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  assignee  User?        @relation("StageAssignee", fields: [assignedToUserId], references: [id])
+  tasks     Task[]
+  expenses  Expense[]
+  permissions Permission[]
+
+  @@index([propertyId, status])
+  @@index([assignedToUserId])
+}
+
+model Task {
+  id               String    @id @default(uuid())
+  clientId         String?   @unique
+  stageId          String
+  title            String
+  description      String?
+  deadline         DateTime?
+  status           String    @default("pending")
+  assignedToUserId String?
+  completedAt      DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  stage    Stage @relation(fields: [stageId], references: [id], onDelete: Cascade)
+  assignee User? @relation("TaskAssignee", fields: [assignedToUserId], references: [id])
+
+  @@index([stageId, status])
+  @@index([assignedToUserId])
+}
+
+model Expense {
+  id              String   @id @default(uuid())
+  clientId        String?  @unique
+  propertyId      String
+  stageId         String?
+  title           String
+  amount          Decimal  @db.Decimal(14, 2)
+  currency        String   @default("EGP")
+  date            DateTime
+  receiptImageUrl String?
+  notes           String?
+  addedByUserId   String
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  property Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  stage    Stage?   @relation(fields: [stageId], references: [id])
+  addedBy  User     @relation(fields: [addedByUserId], references: [id])
+
+  @@index([propertyId, date])
+  @@index([stageId])
+  @@index([addedByUserId])
+}
+
+model Permission {
+  id                String   @id @default(uuid())
+  userId            String
+  propertyId        String?
+  stageId           String?
+  canView           Boolean  @default(true)
+  canEdit           Boolean  @default(false)
+  canAddExpense     Boolean  @default(false)
+  canMarkTaskDone   Boolean  @default(false)
+  canInviteOthers   Boolean  @default(false)
+  canViewStatistics Boolean  @default(false)
+  createdAt         DateTime @default(now())
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  property Property? @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  stage    Stage?    @relation(fields: [stageId], references: [id], onDelete: Cascade)
+
+  @@index([userId, propertyId, stageId])
+}
+
+model Invitation {
+  id             String   @id @default(uuid())
+  organizationId String
+  propertyId     String?
+  invitedEmail   String?
+  invitedPhone   String?
+  role           Role
+  specialty      String?
+  token          String   @unique
+  expiresAt      DateTime
+  status         String   @default("pending")
+  createdById    String?
+  canView        Boolean  @default(true)
+  canEdit        Boolean  @default(false)
+  canAddExpense  Boolean  @default(false)
+  canMarkTaskDone Boolean @default(false)
+  canInviteOthers Boolean @default(false)
+  canViewStatistics Boolean @default(false)
+  stageId        String?
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  property     Property?    @relation(fields: [propertyId], references: [id])
+  createdBy    User?        @relation("InvitationCreator", fields: [createdById], references: [id])
+
+  @@index([organizationId, status])
+  @@index([invitedEmail])
+}
+
+model Notification {
+  id              String   @id @default(uuid())
+  userId          String
+  title           String
+  body            String
+  type            String
+  relatedEntityId String?
+  isRead          Boolean  @default(false)
+  createdAt       DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead, createdAt])
+}
+
+model ActivityLog {
+  id         String   @id @default(uuid())
+  propertyId String
+  userId     String
+  action     String
+  metadata   Json?
+  createdAt  DateTime @default(now())
+
+  property Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id])
+
+  @@index([propertyId, createdAt])
+}
