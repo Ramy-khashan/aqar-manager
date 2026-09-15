@@ -1,23 +1,30 @@
-import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:aqar_manager/features/auth/presentation/login_screen.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:aqar_manager/core/utils/constants/app_enums.dart';
+import 'package:aqar_manager/core/model/app_models.dart';
 
 void main() {
-  testWidgets('login screen shows email and password fields', (tester) async {
-    await tester.pumpWidget(
-      EasyLocalization(
-        supportedLocales: const [Locale('en')],
-        path: 'assets/translations',
-        fallbackLocale: const Locale('en'),
-        startLocale: const Locale('en'),
-        child: const ProviderScope(
-          child: MaterialApp(home: LoginScreen()),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(find.byType(TextFormField), findsNWidgets(2));
+  test('RequestStatus exposes async states', () {
+    expect(RequestStatus.values, containsAll([
+      RequestStatus.init,
+      RequestStatus.loading,
+      RequestStatus.success,
+      RequestStatus.failed,
+    ]));
+  });
+
+  test('PropertyModel maps supabase payload', () {
+    final model = PropertyModel.fromMap({
+      'id': '1',
+      'name': 'Villa',
+      'type': 'villa',
+      'status': 'planning',
+      'stages': [
+        {'id': 's1', 'property_id': '1', 'name': 'construction', 'order': 1, 'status': 'completed'},
+        {'id': 's2', 'property_id': '1', 'name': 'painting', 'order': 2, 'status': 'not_started'},
+      ],
+    });
+    expect(model.name, 'Villa');
+    expect(model.stages, hasLength(2));
+    expect(model.completionPercentage, 50);
   });
 }

@@ -109,5 +109,13 @@
   "kanban_progress": "In progress",
   "kanban_done": "Done",
   "choose_language": "Choose language",
-  "choose_theme": "Choose theme"
+  "choose_theme": "Choose theme",
+  "validation_email": "Enter a valid email",
+  "validation_password": "Password must be at least 8 characters",
+  "validation_password_match": "Passwords do not match",
+  "reset_sent": "Reset link sent",
+  "invite_sent": "Invitation sent",
+  "accept_invite": "Accept invitation",
+  "invite_token": "Invitation token",
+  "invite_accepted": "Invitation accepted"
 }

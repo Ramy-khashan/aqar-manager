@@ -1,30 +1,24 @@
 import 'dart:async';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
-import 'package:dio/dio.dart';
 import 'package:hive/hive.dart';
 import 'package:uuid/uuid.dart';
-import 'package:aqar_manager/core/network/api_client.dart';
-import 'package:aqar_manager/core/storage/local_db.dart';
+
+import '../repository/apis/expense_apis.dart';
+import '../repository/apis/task_apis.dart';
+import '../storage/local_db.dart';
+import '../utils/functions/service_locator.dart';
 
 class SyncService {
-  SyncService(this._api, this._db);
-
-  final ApiClient _api;
-  final LocalDb _db;
   final _uuid = const Uuid();
   StreamSubscription? _sub;
   bool _running = false;
 
-  Box get queue => _db.syncQueue;
+  Box get queue => sl<LocalDb>().syncQueue;
 
   Future<void> start() async {
     _sub ??= Connectivity().onConnectivityChanged.listen((_) => flush());
     await flush();
-  }
-
-  Future<void> dispose() async {
-    await _sub?.cancel();
   }
 
   Future<void> enqueue({
@@ -59,9 +53,7 @@ class SyncService {
           .cast<Map>()
           .where((e) => e['status'] == 'pending' || e['status'] == 'failed')
           .toList()
-        ..sort(
-          (a, b) => '${a['createdAt']}'.compareTo('${b['createdAt']}'),
-        );
+        ..sort((a, b) => '${a['createdAt']}'.compareTo('${b['createdAt']}'));
       for (final item in pending) {
         await _syncItem(Map<String, dynamic>.from(item));
       }
@@ -79,30 +71,18 @@ class SyncService {
       final op = item['operation'] as String;
       final payload = Map<String, dynamic>.from(item['payload'] as Map);
       if (type == 'expense' && op == 'create') {
-        await _api.dio.post(
-          '/stages/${payload['stageId']}/expenses',
-          data: payload,
-        );
+        await ExpenseApis.create(payload);
       } else if (type == 'task' && op == 'create') {
-        await _api.dio.post(
-          '/stages/${payload['stageId']}/tasks',
-          data: payload,
-        );
+        await TaskApis.create(payload);
       } else if (type == 'task' && op == 'update') {
-        await _api.dio.patch(
-          '/tasks/${payload['id']}/status',
-          data: {'status': payload['status']},
-        );
+        await TaskApis.updateStatus('${payload['id']}', '${payload['status']}');
       }
       await queue.delete(clientId);
-    } on DioException catch (e) {
-      final status = e.response?.statusCode ?? 0;
+    } catch (e) {
       item['retryCount'] = (item['retryCount'] as int? ?? 0) + 1;
       item['lastAttemptAt'] = DateTime.now().toIso8601String();
-      item['errorMessage'] = e.message;
-      item['status'] = (status >= 400 && status < 500 && status != 408)
-          ? 'failed'
-          : 'pending';
+      item['errorMessage'] = e.toString();
+      item['status'] = 'failed';
       await queue.put(clientId, item);
     }
   }

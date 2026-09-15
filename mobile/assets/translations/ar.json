@@ -109,5 +109,13 @@
   "kanban_progress": "جاري التنفيذ",
   "kanban_done": "تم",
   "choose_language": "اختر اللغة",
-  "choose_theme": "اختر المظهر"
+  "choose_theme": "اختر المظهر",
+  "validation_email": "البريد الإلكتروني غير صحيح",
+  "validation_password": "كلمة المرور يجب ألا تقل عن 8 أحرف",
+  "validation_password_match": "كلمتا المرور غير متطابقتين",
+  "reset_sent": "تم إرسال رابط إعادة التعيين",
+  "invite_sent": "تم إرسال الدعوة",
+  "accept_invite": "قبول دعوة",
+  "invite_token": "رمز الدعوة",
+  "invite_accepted": "تم قبول الدعوة"
 }

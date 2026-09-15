@@ -1,0 +1,23 @@
+project_id = "aqar-manager"
+
+[api]
+enabled = true
+
+[db]
+major_version = 15
+
+[realtime]
+enabled = true
+
+[storage]
+enabled = true
+
+[auth]
+enabled = true
+site_url = "http://localhost:3000"
+
+[functions.check-deadlines]
+verify_jwt = true
+
+[functions.notify-push]
+verify_jwt = false
