@@ -15,4 +15,7 @@ class AppRouterKeys {
   static const notification = '/notification';
   static const syncStatus = '/syncStatus';
   static const acceptInvite = '/acceptInvite';
+  static const onboarding = '/onboarding';
+  static const forceUpdate = '/forceUpdate';
+  static const maintenance = '/maintenance';
 }

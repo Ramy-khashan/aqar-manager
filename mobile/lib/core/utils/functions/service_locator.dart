@@ -6,8 +6,10 @@ import '../../../config/app_controller/app_controller_bloc.dart';
 import '../../storage/local_db.dart';
 import '../../sync/sync_service.dart';
 import '../constants/app_config.dart';
+import 'fcm_service.dart';
 import 'notification_service.dart';
 import 'preference_utils.dart';
+import 'remote_config_service.dart';
 import 'session_service.dart';
 
 final sl = GetIt.instance;
@@ -32,6 +34,9 @@ Future<void> initService() async {
   sl.registerLazySingleton<NotificationService>(
     () => NotificationService.instance,
   );
+  sl.registerLazySingleton<FcmService>(() => FcmService());
+  sl.registerLazySingleton<RemoteConfigService>(() => RemoteConfigService());
   sl.registerLazySingleton<SyncService>(() => SyncService());
   await sl<NotificationService>().init();
+  await sl<FcmService>().init();
 }

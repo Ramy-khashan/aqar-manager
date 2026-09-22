@@ -28,3 +28,22 @@ class PropertyMembersLoaded extends PropertyDetailsEvent {
 class PropertyPhotoPicked extends PropertyDetailsEvent {
   const PropertyPhotoPicked();
 }
+
+class PropertyFollowUpLoaded extends PropertyDetailsEvent {
+  const PropertyFollowUpLoaded();
+}
+
+class PropertyNoteTargetChanged extends PropertyDetailsEvent {
+  const PropertyNoteTargetChanged({this.stageId, this.expenseId});
+  final String? stageId;
+  final String? expenseId;
+  @override
+  List<Object?> get props => [stageId, expenseId];
+}
+
+class PropertyFollowUpNoteSubmitted extends PropertyDetailsEvent {
+  const PropertyFollowUpNoteSubmitted(this.body);
+  final String body;
+  @override
+  List<Object?> get props => [body];
+}

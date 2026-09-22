@@ -2,6 +2,8 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/components/app_widgets.dart';
+import '../../../../core/utils/constants/app_colors.dart';
 import '../controller/settings_bloc.dart';
 
 class SyncStatusScreen extends StatelessWidget {
@@ -16,13 +18,32 @@ class SyncStatusScreen extends StatelessWidget {
           body: ListView(
             padding: const EdgeInsets.all(24),
             children: [
-              ListTile(title: Text('pending_sync'.tr()), trailing: Text('${state.pendingCount}')),
-              ListTile(title: Text('retry'.tr()), trailing: Text('${state.failedCount}')),
-              const SizedBox(height: 16),
-              FilledButton(
+              Card(
+                child: ListTile(
+                  leading: const Icon(Icons.cloud_upload_outlined, color: AppColors.gold),
+                  title: Text('pending_sync'.tr()),
+                  trailing: Text(
+                    '${state.pendingCount}',
+                    style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.gold),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Card(
+                child: ListTile(
+                  leading: const Icon(Icons.error_outline, color: AppColors.error),
+                  title: Text('retry'.tr()),
+                  trailing: Text(
+                    '${state.failedCount}',
+                    style: const TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 24),
+              AppButton(
+                label: 'retry_all'.tr(),
                 onPressed: () =>
                     SettingsBloc.get(context).add(const SettingsSyncRequested()),
-                child: Text('retry_all'.tr()),
               ),
             ],
           ),

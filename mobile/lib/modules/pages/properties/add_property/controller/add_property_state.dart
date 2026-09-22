@@ -26,7 +26,7 @@ class AddPropertyState extends Equatable {
       status: status ?? this.status,
       autoValidate: autoValidate ?? this.autoValidate,
       type: type ?? this.type,
-      template: template,
+      template: template ?? this.template,
       errorMsg: errorMsg,
     );
   }

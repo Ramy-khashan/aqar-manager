@@ -6,6 +6,7 @@ import '../../../../core/repository/apis/auth_apis.dart';
 import '../../../../core/repository/apis/notification_apis.dart';
 import '../../../../core/sync/sync_service.dart';
 import '../../../../core/utils/constants/app_enums.dart';
+import '../../../../core/utils/functions/fcm_service.dart';
 import '../../../../core/utils/functions/notification_service.dart';
 import '../../../../core/utils/functions/service_locator.dart';
 import '../../../../core/utils/functions/session_service.dart';
@@ -43,6 +44,7 @@ class SignInBloc extends Bloc<SignInEvent, SignInState> {
         final org = await AuthApis.loadOrganization();
         await NotificationApis.checkDeadlines();
         await sl<NotificationService>().subscribe();
+        await sl<FcmService>().syncToken();
         await sl<SyncService>().start();
         emit(
           state.copyWith(

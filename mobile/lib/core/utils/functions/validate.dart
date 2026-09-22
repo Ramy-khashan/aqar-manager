@@ -23,4 +23,11 @@ class Validators {
     if (value!.length < 8) return 'validation_password'.tr();
     return null;
   }
+
+  static String? passwordMatch(String? value, String other) {
+    final requiredError = requiredField(value);
+    if (requiredError != null) return requiredError;
+    if (value != other) return 'validation_password_match'.tr();
+    return null;
+  }
 }

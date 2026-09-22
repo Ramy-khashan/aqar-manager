@@ -1,12 +1,13 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../config/router/app_router_keys.dart';
 import '../../../../core/components/app_widgets.dart';
+import '../../../../core/utils/constants/app_colors.dart';
 import '../../../../core/utils/constants/app_enums.dart';
 import '../../../../core/utils/functions/common_fun.dart';
+import '../../../../core/utils/functions/responsive.dart';
 import '../../../../core/utils/functions/router_handler.dart';
 import '../../../../core/utils/functions/validate.dart';
 import '../controller/sign_up_bloc.dart';
@@ -19,8 +20,18 @@ class SignUpScreen extends StatelessWidget {
     return BlocConsumer<SignUpBloc, SignUpState>(
       listener: (context, state) {
         if (state.status == RequestStatus.failed) {
+          if (state.errorMsg == 'signup_created_login') {
+            AppToast('signup_created_login'.tr(), state: ToastStates.info);
+            RouterHandler.navigate(
+              context,
+              AppRouterKeys.signIn,
+              routerType: RouterType.goName,
+            );
+            return;
+          }
           AppToast(state.errorMsg?.tr() ?? state.errorMsg);
         } else if (state.status == RequestStatus.success) {
+          AppToast('signup_success'.tr(), state: ToastStates.success);
           RouterHandler.navigate(
             context,
             AppRouterKeys.createOrg,
@@ -30,34 +41,70 @@ class SignUpScreen extends StatelessWidget {
       },
       builder: (context, state) {
         final bloc = SignUpBloc.get(context);
-        return Scaffold(
-          appBar: AppBar(title: Text('register'.tr())),
-          body: Form(
+        return AuthScaffold(
+          title: 'register'.tr(),
+          subtitle: 'create_account'.tr(),
+          showBack: true,
+          footer: TextButton(
+            onPressed: () => RouterHandler.navigate(
+              context,
+              AppRouterKeys.signIn,
+              routerType: RouterType.goName,
+            ),
+            child: Text(
+              'already_have_account'.tr(),
+              style: const TextStyle(color: AppColors.gold),
+            ),
+          ),
+          child: Form(
             key: bloc.formKey,
             autovalidateMode: state.autoValidate,
-            child: ListView(
-              padding: const EdgeInsets.all(24),
+            child: Column(
               children: [
-                AppTextField(controller: bloc.nameController, label: 'full_name'.tr(), validator: Validators.requiredField),
-                const SizedBox(height: 12),
-                AppTextField(controller: bloc.emailController, label: 'email'.tr(), validator: Validators.email, keyboardType: TextInputType.emailAddress),
-                const SizedBox(height: 12),
-                AppTextField(controller: bloc.phoneController, label: 'phone'.tr(), keyboardType: TextInputType.phone),
-                const SizedBox(height: 12),
-                AppTextField(controller: bloc.passwordController, label: 'password'.tr(), obscure: true, validator: Validators.password),
-                const SizedBox(height: 12),
-                AppTextField(controller: bloc.confirmController, label: 'confirm_password'.tr(), obscure: true, validator: Validators.requiredField),
-                const SizedBox(height: 24),
+                AppTextField(
+                  controller: bloc.nameController,
+                  label: 'full_name'.tr(),
+                  validator: Validators.requiredField,
+                  prefixIcon: Icons.person_outline,
+                ),
+                SizedBox(height: 12.height),
+                AppTextField(
+                  controller: bloc.emailController,
+                  label: 'email'.tr(),
+                  validator: Validators.email,
+                  keyboardType: TextInputType.emailAddress,
+                  prefixIcon: Icons.email_outlined,
+                ),
+                SizedBox(height: 12.height),
+                AppTextField(
+                  controller: bloc.phoneController,
+                  label: 'phone'.tr(),
+                  keyboardType: TextInputType.phone,
+                  prefixIcon: Icons.phone_outlined,
+                ),
+                SizedBox(height: 12.height),
+                AppTextField(
+                  controller: bloc.passwordController,
+                  label: 'password'.tr(),
+                  obscure: true,
+                  validator: Validators.password,
+                  prefixIcon: Icons.lock_outline,
+                ),
+                SizedBox(height: 12.height),
+                AppTextField(
+                  controller: bloc.confirmController,
+                  label: 'confirm_password'.tr(),
+                  obscure: true,
+                  validator: (v) => Validators.passwordMatch(v, bloc.passwordController.text),
+                  prefixIcon: Icons.lock_outline,
+                ),
+                SizedBox(height: 20.height),
                 AppButton(
                   label: 'create_account'.tr(),
                   loading: state.status == RequestStatus.loading,
                   onPressed: () => bloc.add(const SignUpSubmitted()),
                 ),
-                TextButton(
-                  onPressed: () => RouterHandler.navigate(context, AppRouterKeys.signIn, routerType: RouterType.goName),
-                  child: Text('already_have_account'.tr()),
-                ),
-              ].animate(interval: 40.ms).fadeIn().slideY(begin: 0.05),
+              ],
             ),
           ),
         );

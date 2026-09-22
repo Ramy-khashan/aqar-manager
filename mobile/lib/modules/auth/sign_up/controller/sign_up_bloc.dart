@@ -4,6 +4,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/repository/apis/auth_apis.dart';
 import '../../../../core/utils/constants/app_enums.dart';
+import '../../../../core/utils/functions/fcm_service.dart';
+import '../../../../core/utils/functions/service_locator.dart';
 
 part 'sign_up_event.dart';
 part 'sign_up_state.dart';
@@ -38,9 +40,12 @@ class SignUpBloc extends Bloc<SignUpEvent, SignUpState> {
       password: passwordController.text,
       phone: phoneController.text.trim().isEmpty ? null : phoneController.text.trim(),
     );
-    result.fold(
-      (err) => emit(state.copyWith(status: RequestStatus.failed, errorMsg: err)),
-      (_) => emit(state.copyWith(status: RequestStatus.success)),
+    await result.fold(
+      (err) async => emit(state.copyWith(status: RequestStatus.failed, errorMsg: err)),
+      (_) async {
+        await sl<FcmService>().syncToken();
+        emit(state.copyWith(status: RequestStatus.success));
+      },
     );
   }
 

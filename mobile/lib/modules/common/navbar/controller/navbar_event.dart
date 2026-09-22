@@ -30,3 +30,10 @@ class NavbarRefreshRequested extends NavbarEvent {
   @override
   List<Object?> get props => [resetToHome];
 }
+
+class NavbarSyncCountChanged extends NavbarEvent {
+  const NavbarSyncCountChanged(this.count);
+  final int count;
+  @override
+  List<Object?> get props => [count];
+}

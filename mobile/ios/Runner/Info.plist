@@ -51,5 +51,11 @@
 	<string>Used to attach receipts and property photos.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Used to save captured receipts.</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>remote-notification</string>
+	</array>
+	<key>FirebaseAppDelegateProxyEnabled</key>
+	<true/>
 </dict>
 </plist>

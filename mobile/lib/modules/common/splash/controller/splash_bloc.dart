@@ -1,15 +1,20 @@
 import 'package:equatable/equatable.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../../core/repository/apis/auth_apis.dart';
 import '../../../../core/repository/apis/notification_apis.dart';
 import '../../../../core/sync/sync_service.dart';
 import '../../../../core/utils/constants/storage_keys.dart';
+import '../../../../core/utils/functions/fcm_service.dart';
 import '../../../../core/utils/functions/notification_service.dart';
 import '../../../../core/utils/functions/preference_utils.dart';
+import '../../../../core/utils/functions/remote_config_service.dart';
 import '../../../../core/utils/functions/service_locator.dart';
+import '../../../../core/utils/functions/session_service.dart';
 
 part 'splash_event.dart';
 part 'splash_state.dart';
@@ -48,15 +53,28 @@ class SplashBloc extends Bloc<SplashEvent, SplashState> {
 
   Future<void> _onInit(InitAppEvent event, Emitter<SplashState> emit) async {
     await _controller.forward();
+    final remote = sl<RemoteConfigService>();
+    await remote.fetch();
+    final info = await PackageInfo.fromPlatform();
+    final lang = sl<PreferenceUtils>().getString(StorageKeys.locale) ?? 'ar';
+    final forceUpdate = remote.mustForceUpdate(info.version);
+    final maintenance =
+        remote.settings.maintenanceMode && !remote.settings.maintenanceOfflineOnly;
+    sl<SessionService>().writesBlocked =
+        remote.settings.maintenanceMode && remote.settings.maintenanceOfflineOnly;
+    final storeKey =
+        defaultTargetPlatform == TargetPlatform.iOS ? 'ios' : 'android';
+
     final onboarded = sl<PreferenceUtils>().getBool(StorageKeys.onboarded);
     final session = sl<SupabaseClient>().auth.currentSession;
     var hasOrg = false;
-    if (session != null) {
+    if (session != null && !forceUpdate && !maintenance) {
       await AuthApis.loadProfile();
       final org = await AuthApis.loadOrganization();
       hasOrg = org != null;
       await NotificationApis.checkDeadlines();
       await sl<NotificationService>().subscribe();
+      await sl<FcmService>().syncToken();
       await sl<SyncService>().start();
     }
     emit(
@@ -65,6 +83,12 @@ class SplashBloc extends Bloc<SplashEvent, SplashState> {
         isOnboarded: onboarded,
         isLoggedIn: session != null,
         hasOrg: hasOrg,
+        forceUpdate: forceUpdate,
+        maintenance: maintenance,
+        updateMessage: remote.messageFor(remote.settings.forceUpdateMessage, lang),
+        updateLink: remote.settings.forceUpdateLink[storeKey],
+        maintenanceMessage:
+            remote.messageFor(remote.settings.maintenanceMessage, lang),
       ),
     );
   }

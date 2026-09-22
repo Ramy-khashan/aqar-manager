@@ -36,10 +36,18 @@ class NotificationService {
         onOpened?.call({'payload': response.payload});
       },
     );
-    await _plugin
+    final androidPlugin = _plugin
         .resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin>()
-        ?.requestNotificationsPermission();
+            AndroidFlutterLocalNotificationsPlugin>();
+    await androidPlugin?.createNotificationChannel(
+      const AndroidNotificationChannel(
+        _channelId,
+        'Aqar Notifications',
+        description: 'Property alerts, tasks, invitations and deadlines',
+        importance: Importance.high,
+      ),
+    );
+    await androidPlugin?.requestNotificationsPermission();
     await _plugin
         .resolvePlatformSpecificImplementation<
             IOSFlutterLocalNotificationsPlugin>()

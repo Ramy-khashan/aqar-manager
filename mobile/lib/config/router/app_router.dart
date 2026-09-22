@@ -11,10 +11,13 @@ import '../../modules/auth/sign_in/controller/sign_in_bloc.dart';
 import '../../modules/auth/sign_in/view/sign_in_screen.dart';
 import '../../modules/auth/sign_up/controller/sign_up_bloc.dart';
 import '../../modules/auth/sign_up/view/sign_up_screen.dart';
+import '../../modules/common/force_update/view/force_update_screen.dart';
+import '../../modules/common/force_update/view/maintenance_screen.dart';
 import '../../modules/common/language/controller/language_bloc.dart';
 import '../../modules/common/language/view/language_screen.dart';
 import '../../modules/common/navbar/controller/navbar_bloc.dart';
 import '../../modules/common/navbar/view/navbar_screen.dart';
+import '../../modules/common/onboarding/view/onboarding_screen.dart';
 import '../../modules/common/settings/controller/settings_bloc.dart';
 import '../../modules/common/settings/view/accept_invite_screen.dart';
 import '../../modules/common/settings/view/sync_status_screen.dart';
@@ -57,6 +60,26 @@ final appRouter = GoRouter(
         create: (_) => LanguageBloc(),
         child: const LanguageScreen(),
       ),
+    ),
+    _route(AppRouterKeys.onboarding, (_) => const OnboardingScreen()),
+    GoRoute(
+      path: AppRouterKeys.forceUpdate,
+      name: AppRouterKeys.forceUpdate,
+      builder: (_, state) {
+        final extra = state.extra is Map ? Map<String, dynamic>.from(state.extra as Map) : const <String, dynamic>{};
+        return ForceUpdateScreen(
+          message: '${extra['message'] ?? ''}',
+          link: extra['link']?.toString(),
+        );
+      },
+    ),
+    GoRoute(
+      path: AppRouterKeys.maintenance,
+      name: AppRouterKeys.maintenance,
+      builder: (_, state) {
+        final extra = state.extra is Map ? Map<String, dynamic>.from(state.extra as Map) : const <String, dynamic>{};
+        return MaintenanceScreen(message: '${extra['message'] ?? ''}');
+      },
     ),
     _route(
       AppRouterKeys.signIn,
@@ -150,7 +173,7 @@ final appRouter = GoRouter(
     _route(
       AppRouterKeys.inviteMember,
       (_) => BlocProvider(
-        create: (_) => InviteMemberBloc(),
+        create: (_) => InviteMemberBloc()..add(const InviteStarted()),
         child: const InviteMemberScreen(),
       ),
     ),

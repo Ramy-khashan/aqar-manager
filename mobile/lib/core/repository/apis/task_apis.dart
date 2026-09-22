@@ -2,13 +2,14 @@ import 'package:dartz/dartz.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../model/app_models.dart';
+import '../../utils/functions/print_state.dart';
 import '../../utils/functions/service_locator.dart';
 
 class TaskApis {
   static SupabaseClient get _client => sl<SupabaseClient>();
 
-  static Future<Either<String, List<TaskModel>>> list(String stageId) async {
-    try {
+  static Future<Either<String, List<TaskModel>>> list(String stageId) {
+    return logApi('task.list', params: {'stageId': stageId}, () async {
       final rows = await _client
           .from('tasks')
           .select()
@@ -19,13 +20,11 @@ class TaskApis {
             .map((e) => TaskModel.fromMap(Map<String, dynamic>.from(e as Map)))
             .toList(),
       );
-    } catch (_) {
-      return const Left('error_generic');
-    }
+    });
   }
 
-  static Future<Either<String, TaskModel>> create(Map<String, dynamic> payload) async {
-    try {
+  static Future<Either<String, TaskModel>> create(Map<String, dynamic> payload) {
+    return logApi('task.create', params: payload, () async {
       final row = await _client.from('tasks').insert({
         'stage_id': payload['stageId'] ?? payload['stage_id'],
         'title': payload['title'],
@@ -35,17 +34,13 @@ class TaskApis {
             payload['assignedToUserId'] ?? payload['assigned_to_user_id'],
       }).select().single();
       return Right(TaskModel.fromMap(Map<String, dynamic>.from(row)));
-    } catch (_) {
-      return const Left('error_generic');
-    }
+    });
   }
 
-  static Future<Either<String, Unit>> updateStatus(String id, String status) async {
-    try {
+  static Future<Either<String, Unit>> updateStatus(String id, String status) {
+    return logApi('task.updateStatus', params: {'id': id, 'status': status}, () async {
       await _client.from('tasks').update({'status': status}).eq('id', id);
       return const Right(unit);
-    } catch (_) {
-      return const Left('error_generic');
-    }
+    });
   }
 }

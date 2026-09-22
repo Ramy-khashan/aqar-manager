@@ -1,6 +1,13 @@
 # Aqar Manager
 
-تطبيق Flutter + NestJS لإدارة العقارات الشخصية: مراحل البناء والتشطيب، الميزانية، الفريق، والصلاحيات.
+تطبيق Flutter + **Supabase** لإدارة العقارات أثناء البناء والتشطيب: المراحل، الميزانية، الفريق، ومتابعة المالك.
+
+**مصدر الحقيقة:** الموبايل يتكلم مع Supabase مباشرة (Auth + Postgres RLS + RPCs + Storage). الـ NestJS في مجلد `backend/` مسار قديم وغير مستخدم من التطبيق الحالي.
+
+دليل العميل: [`docs/CLIENT_GUIDE.md`](docs/CLIENT_GUIDE.md)
+
+إعدادات عن بُعد (تحديث إجباري / صيانة / أعلام ميزات): شغّل `supabase/migrations/20260922000000_phase1_app_config.sql` في SQL Editor.
+
 
 ## المتطلبات
 

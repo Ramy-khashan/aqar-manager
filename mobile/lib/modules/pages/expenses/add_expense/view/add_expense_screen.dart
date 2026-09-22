@@ -3,10 +3,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../../core/components/app_widgets.dart';
+import '../../../../../core/utils/constants/app_colors.dart';
 import '../../../../../core/utils/constants/app_enums.dart';
 import '../../../../../core/utils/functions/common_fun.dart';
 import '../../../../../core/utils/functions/router_handler.dart';
 import '../../../../../core/utils/functions/validate.dart';
+import '../../../../common/navbar/controller/navbar_refresh.dart';
 import '../controller/add_expense_bloc.dart';
 
 class AddExpenseScreen extends StatelessWidget {
@@ -19,6 +21,7 @@ class AddExpenseScreen extends StatelessWidget {
         if (state.status == RequestStatus.failed) AppToast(state.errorMsg?.tr());
         if (state.status == RequestStatus.success) {
           AppToast('pending_sync'.tr(), state: ToastStates.info);
+          NavbarRefresh.reloadProperty();
           RouterHandler.pop(context);
         }
       },
@@ -31,14 +34,15 @@ class AddExpenseScreen extends StatelessWidget {
             child: ListView(
               padding: const EdgeInsets.all(24),
               children: [
-                AppTextField(controller: bloc.titleController, label: 'property_name'.tr(), validator: Validators.requiredField),
+                AppTextField(controller: bloc.titleController, label: 'expense_title'.tr(), validator: Validators.requiredField),
                 const SizedBox(height: 12),
                 AppTextField(controller: bloc.amountController, label: 'amount'.tr(), keyboardType: TextInputType.number, validator: Validators.requiredField),
                 const SizedBox(height: 12),
                 AppTextField(controller: bloc.notesController, label: 'notes'.tr(), maxLines: 3),
-                ListTile(
-                  title: Text('date'.tr()),
-                  subtitle: Text(state.date.toIso8601String().split('T').first),
+                const SizedBox(height: 12),
+                AppPickerField(
+                  title: 'date'.tr(),
+                  icon: Icons.calendar_today_outlined,
                   onTap: () async {
                     final picked = await showDatePicker(
                       context: context,
@@ -48,11 +52,19 @@ class AddExpenseScreen extends StatelessWidget {
                     );
                     if (picked != null) bloc.add(AddExpenseDateChanged(picked));
                   },
+                  child: Text(
+                    state.date.toIso8601String().split('T').first,
+                    style: TextStyle(
+                      color: AppColors.fieldText(context),
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                 ),
+                const SizedBox(height: 16),
                 OutlinedButton.icon(
                   onPressed: () => bloc.add(const AddExpenseReceiptPicked()),
                   icon: const Icon(Icons.photo),
-                  label: Text(state.receiptPath == null ? 'receipt'.tr() : 'receipt'.tr()),
+                  label: Text(state.receiptPath == null ? 'receipt'.tr() : 'receipt_added'.tr()),
                 ),
                 const SizedBox(height: 16),
                 AppButton(

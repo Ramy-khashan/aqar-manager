@@ -20,7 +20,6 @@ class LanguageBloc extends Bloc<LanguageEvent, LanguageState> {
   Future<void> _onSelect(LanguageSelected event, Emitter<LanguageState> emit) async {
     emit(state.copyWith(status: RequestStatus.loading, code: event.code));
     await sl<PreferenceUtils>().setString(StorageKeys.locale, event.code);
-    await sl<PreferenceUtils>().setBool(StorageKeys.onboarded, true);
     emit(state.copyWith(status: RequestStatus.success, code: event.code));
   }
 }

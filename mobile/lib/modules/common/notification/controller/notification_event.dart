@@ -13,3 +13,10 @@ class NotificationLoaded extends NotificationEvent {
 class NotificationMarkAllRead extends NotificationEvent {
   const NotificationMarkAllRead();
 }
+
+class NotificationOpened extends NotificationEvent {
+  const NotificationOpened(this.id);
+  final String id;
+  @override
+  List<Object?> get props => [id];
+}

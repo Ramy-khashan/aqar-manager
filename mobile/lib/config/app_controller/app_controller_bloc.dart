@@ -19,7 +19,7 @@ class AppControllerBloc extends Bloc<AppControllerEvent, AppControllerState> {
       context.read<AppControllerBloc>();
 
   void _onInit(AppControllerInit event, Emitter<AppControllerState> emit) {
-    final raw = sl<PreferenceUtils>().getString(StorageKeys.themeMode) ?? 'system';
+    final raw = sl<PreferenceUtils>().getString(StorageKeys.themeMode) ?? 'dark';
     emit(state.copyWith(themeMode: _parse(raw)));
   }
 

@@ -7,6 +7,7 @@ import '../../../../../core/utils/constants/app_enums.dart';
 import '../../../../../core/utils/functions/common_fun.dart';
 import '../../../../../core/utils/functions/router_handler.dart';
 import '../../../../../core/utils/functions/validate.dart';
+import '../../../../common/navbar/controller/navbar_refresh.dart';
 import '../controller/add_stage_bloc.dart';
 
 class AddStageScreen extends StatelessWidget {
@@ -17,7 +18,10 @@ class AddStageScreen extends StatelessWidget {
     return BlocConsumer<AddStageBloc, AddStageState>(
       listener: (context, state) {
         if (state.status == RequestStatus.failed) AppToast(state.errorMsg?.tr());
-        if (state.status == RequestStatus.success) RouterHandler.pop(context);
+        if (state.status == RequestStatus.success) {
+          NavbarRefresh.reloadProperty();
+          RouterHandler.pop(context);
+        }
       },
       builder: (context, state) {
         final bloc = AddStageBloc.get(context);

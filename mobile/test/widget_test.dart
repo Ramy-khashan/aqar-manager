@@ -12,6 +12,31 @@ void main() {
     ]));
   });
 
+  test('FollowUpNoteModel maps supabase payload', () {
+    final note = FollowUpNoteModel.fromMap({
+      'id': 'n1',
+      'property_id': 'p1',
+      'author_id': 'u1',
+      'body': 'check tiles',
+      'created_at': '2026-09-14T10:00:00Z',
+      'profiles': {'full_name': 'Owner'},
+    });
+    expect(note.body, 'check tiles');
+    expect(note.authorName, 'Owner');
+    expect(note.propertyId, 'p1');
+  });
+
+  test('OrganizationModel detects property owner role', () {
+    final org = OrganizationModel.fromMap({
+      'id': 'o1',
+      'name': 'Org',
+      'owner_id': 'u2',
+      'myRole': 'PROPERTY_OWNER',
+    });
+    expect(org.isOwner, isFalse);
+    expect(org.isPropertyOwner, isTrue);
+  });
+
   test('PropertyModel maps supabase payload', () {
     final model = PropertyModel.fromMap({
       'id': '1',

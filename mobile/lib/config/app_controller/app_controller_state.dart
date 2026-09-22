@@ -1,7 +1,7 @@
 part of 'app_controller_bloc.dart';
 
 class AppControllerState extends Equatable {
-  const AppControllerState({this.themeMode = ThemeMode.system});
+  const AppControllerState({this.themeMode = ThemeMode.dark});
   final ThemeMode themeMode;
 
   AppControllerState copyWith({ThemeMode? themeMode}) {

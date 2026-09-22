@@ -8,64 +8,129 @@ import '../../../../../core/components/app_widgets.dart';
 import '../../../../../core/model/app_models.dart';
 import '../../../../../core/utils/constants/app_colors.dart';
 import '../../../../../core/utils/constants/app_enums.dart';
+import '../../../../../core/utils/functions/common_fun.dart';
+import '../../../../../core/utils/functions/responsive.dart';
 import '../../../../../core/utils/functions/router_handler.dart';
+import '../../../properties/follow_up/view/follow_up_tab.dart';
 import '../controller/stage_details_bloc.dart';
 
-class StageDetailsScreen extends StatelessWidget {
+class StageDetailsScreen extends StatefulWidget {
   const StageDetailsScreen({super.key});
 
   @override
+  State<StageDetailsScreen> createState() => _StageDetailsScreenState();
+}
+
+class _StageDetailsScreenState extends State<StageDetailsScreen> {
+  final _noteController = TextEditingController();
+
+  static const _columns = <(String, String, IconData)>[
+    ('pending', 'kanban_pending', Icons.hourglass_empty_rounded),
+    ('in_progress', 'kanban_progress', Icons.play_circle_outline_rounded),
+    ('done', 'kanban_done', Icons.check_circle_outline_rounded),
+  ];
+
+  @override
+  void dispose() {
+    _noteController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return BlocBuilder<StageDetailsBloc, StageDetailsState>(
+    return BlocConsumer<StageDetailsBloc, StageDetailsState>(
+      listenWhen: (p, c) => p.noteStatus != c.noteStatus,
+      listener: (context, state) {
+        if (state.noteStatus == RequestStatus.success) {
+          _noteController.clear();
+          AppToast('note_added'.tr(), state: ToastStates.success);
+        }
+        if (state.noteStatus == RequestStatus.failed) {
+          AppToast(state.errorMsg?.tr() ?? 'error_generic'.tr());
+        }
+      },
       builder: (context, state) {
         final bloc = StageDetailsBloc.get(context);
         return Scaffold(
-          appBar: AppBar(title: Text('stages'.tr())),
-          floatingActionButton: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              FloatingActionButton.small(
-                heroTag: 'expense',
-                onPressed: () => RouterHandler.navigate(
-                  context,
-                  AppRouterKeys.addExpense,
-                  pathParameters: {'id': bloc.stageId},
-                  queryParameters: {'propertyId': bloc.propertyId},
+          appBar: AppBar(
+            title: Text('stages'.tr()),
+            actions: [
+              if (state.canAddExpense)
+                IconButton(
+                  tooltip: 'add_expense'.tr(),
+                  onPressed: () => RouterHandler.navigate(
+                    context,
+                    AppRouterKeys.addExpense,
+                    pathParameters: {'id': bloc.stageId},
+                    queryParameters: {'propertyId': bloc.propertyId},
+                  ),
+                  icon: const Icon(Icons.payments_outlined),
                 ),
-                child: const Icon(Icons.payments_outlined),
-              ),
-              const SizedBox(height: 8),
-              FloatingActionButton.small(
-                heroTag: 'task',
-                onPressed: () => _openCreate(context),
-                child: const Icon(Icons.checklist),
-              ),
+              if (state.canEdit)
+                IconButton(
+                  tooltip: 'add_task'.tr(),
+                  onPressed: () => _openCreate(context),
+                  icon: const Icon(Icons.add_task_rounded),
+                ),
             ],
-          ).animate().scale(),
+          ),
           body: state.status == RequestStatus.loading
               ? const AppLoader()
-              : Column(
+              : ListView(
+                  padding: context.responsivePadding.copyWith(bottom: 32),
                   children: [
-                    Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(8),
-                        child: LinearProgressIndicator(
-                          value: state.progress,
-                          minHeight: 10,
-                          color: AppColors.primary,
+                    _ProgressHeader(state: state),
+                    SizedBox(height: 16.height),
+                    if (context.isTablet)
+                      SizedBox(
+                        height: context.screenHeight * 0.52,
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            for (var i = 0; i < _columns.length; i++) ...[
+                              if (i > 0) SizedBox(width: 12.width),
+                              Expanded(
+                                child: _TaskColumn(
+                                  status: _columns[i].$1,
+                                  titleKey: _columns[i].$2,
+                                  icon: _columns[i].$3,
+                                  state: state,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      )
+                    else
+                      ..._columns.map(
+                        (col) => Padding(
+                          padding: EdgeInsets.only(bottom: 16.height),
+                          child: _TaskColumn(
+                            status: col.$1,
+                            titleKey: col.$2,
+                            icon: col.$3,
+                            state: state,
+                          ),
                         ),
                       ),
-                    ),
-                    Expanded(
-                      child: Row(
-                        children: [
-                          _column(context, 'pending', 'kanban_pending'.tr(), state.tasks),
-                          _column(context, 'in_progress', 'kanban_progress'.tr(), state.tasks),
-                          _column(context, 'done', 'kanban_done'.tr(), state.tasks),
-                        ],
+                    AppSectionTitle('notes'.tr()),
+                    FollowUpNotesList(notes: state.notes),
+                    if (state.canAddNotes) ...[
+                      SizedBox(height: 12.height),
+                      AppTextField(
+                        controller: _noteController,
+                        label: 'note_hint'.tr(),
+                        maxLines: 3,
                       ),
-                    ),
+                      SizedBox(height: 12.height),
+                      AppButton(
+                        label: 'add_note'.tr(),
+                        loading: state.noteStatus == RequestStatus.loading,
+                        onPressed: () => bloc.add(
+                          StageNoteSubmitted(_noteController.text),
+                        ),
+                      ),
+                    ],
                   ],
                 ),
         );
@@ -73,61 +138,34 @@ class StageDetailsScreen extends StatelessWidget {
     );
   }
 
-  Widget _column(
-    BuildContext context,
-    String status,
-    String label,
-    List<TaskModel> tasks,
-  ) {
-    final items = tasks.where((t) => t.status == status).toList();
-    return Expanded(
-      child: Column(
-        children: [
-          Text(label, style: Theme.of(context).textTheme.titleSmall),
-          Expanded(
-            child: ListView(
-              children: items
-                  .map(
-                    (t) => Card(
-                      child: ListTile(
-                        title: Text(t.title),
-                        trailing: Icon(
-                          status == 'done' ? Icons.check_circle : Icons.circle_outlined,
-                          color: status == 'done' ? AppColors.success : null,
-                        ),
-                        onTap: () => StageDetailsBloc.get(context).add(
-                          StageTaskStatusCycled(taskId: t.id, status: t.status),
-                        ),
-                      ),
-                    ).animate().fadeIn(),
-                  )
-                  .toList(),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   void _openCreate(BuildContext context) {
     final bloc = StageDetailsBloc.get(context);
+    final controller = TextEditingController(text: bloc.state.draftTitle);
     showModalBottomSheet<void>(
       context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
       builder: (ctx) {
         return Padding(
-          padding: const EdgeInsets.all(24),
+          padding: EdgeInsets.fromLTRB(
+            24,
+            8,
+            24,
+            24 + MediaQuery.viewInsetsOf(ctx).bottom,
+          ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('add_task'.tr(), style: Theme.of(ctx).textTheme.titleLarge),
-              TextField(
-                onChanged: (v) => bloc.add(StageTaskTitleChanged(v)),
-                decoration: InputDecoration(labelText: 'add_task'.tr()),
+              AppTextField(
+                controller: controller,
+                label: 'add_task'.tr(),
               ),
-              const SizedBox(height: 12),
+              SizedBox(height: 16.height),
               AppButton(
                 label: 'save'.tr(),
                 onPressed: () {
+                  bloc.add(StageTaskTitleChanged(controller.text));
                   bloc.add(const StageTaskCreated());
                   Navigator.pop(ctx);
                 },
@@ -136,6 +174,260 @@ class StageDetailsScreen extends StatelessWidget {
           ),
         );
       },
+    ).whenComplete(controller.dispose);
+  }
+}
+
+class _ProgressHeader extends StatelessWidget {
+  const _ProgressHeader({required this.state});
+  final StageDetailsState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final done = state.tasks.where((t) => t.status == 'done').length;
+    return Card(
+      child: Padding(
+        padding: EdgeInsets.all(16.radius),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'tasks_progress'.tr(
+                namedArgs: {
+                  'done': '$done',
+                  'total': '${state.tasks.length}',
+                },
+              ),
+              style: TextStyle(
+                color: AppColors.accent(context),
+                fontWeight: FontWeight.w800,
+                fontSize: context.responsiveFontScale(16),
+              ),
+            ),
+            SizedBox(height: 10.height),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(99),
+              child: LinearProgressIndicator(
+                value: state.progress,
+                minHeight: 8,
+                color: AppColors.accent(context),
+                backgroundColor: AppColors.track(context),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ).animate().fadeIn();
+  }
+}
+
+class _TaskColumn extends StatelessWidget {
+  const _TaskColumn({
+    required this.status,
+    required this.titleKey,
+    required this.icon,
+    required this.state,
+  });
+
+  final String status;
+  final String titleKey;
+  final IconData icon;
+  final StageDetailsState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final items = state.tasks.where((t) => t.status == status).toList();
+    final color = _statusColor(status);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          padding: EdgeInsets.symmetric(horizontal: 12.width, vertical: 10.height),
+          decoration: BoxDecoration(
+            color: color.withValues(alpha: AppColors.isDark(context) ? 0.18 : 0.12),
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: Row(
+            children: [
+              Icon(icon, color: color, size: 20),
+              SizedBox(width: 8.width),
+              Expanded(
+                child: Text(
+                  titleKey.tr(),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: AppColors.titleText(context),
+                    fontWeight: FontWeight.w800,
+                    fontSize: context.responsiveFontScale(14),
+                  ),
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.18),
+                  borderRadius: BorderRadius.circular(99),
+                ),
+                child: Text(
+                  '${items.length}',
+                  style: TextStyle(color: color, fontWeight: FontWeight.w800),
+                ),
+              ),
+            ],
+          ),
+        ),
+        SizedBox(height: 10.height),
+        if (items.isEmpty)
+          Padding(
+            padding: EdgeInsets.symmetric(vertical: 12.height, horizontal: 8.width),
+            child: Text(
+              'no_tasks_in_column'.tr(),
+              textAlign: TextAlign.center,
+              style: TextStyle(color: AppColors.mutedText(context), fontSize: 13),
+            ),
+          )
+        else
+          ...items.asMap().entries.map(
+            (e) => Padding(
+              padding: EdgeInsets.only(bottom: 10.height),
+              child: FadeSlide(
+                index: e.key,
+                child: _TaskCard(
+                  task: e.value,
+                  canMove: state.canMarkTaskDone,
+                ),
+              ),
+            ),
+          ),
+      ],
     );
   }
+}
+
+class _TaskCard extends StatelessWidget {
+  const _TaskCard({required this.task, required this.canMove});
+  final TaskModel task;
+  final bool canMove;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = _statusColor(task.status);
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Container(width: 5, color: color),
+            Expanded(
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(12.width, 12.height, 12.width, 12.height),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      task.title,
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: AppColors.titleText(context),
+                        fontWeight: FontWeight.w800,
+                        fontSize: context.responsiveFontScale(15),
+                        height: 1.35,
+                      ),
+                    ),
+                    if (canMove) ...[
+                      SizedBox(height: 12.height),
+                      _StatusStepper(
+                        current: task.status,
+                        onChanged: (status) => StageDetailsBloc.get(context).add(
+                          StageTaskStatusChanged(taskId: task.id, status: status),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _StatusStepper extends StatelessWidget {
+  const _StatusStepper({required this.current, required this.onChanged});
+  final String current;
+  final ValueChanged<String> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    const steps = <(String, String)>[
+      ('pending', 'status_pending_short'),
+      ('in_progress', 'status_progress_short'),
+      ('done', 'status_done_short'),
+    ];
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        for (final step in steps)
+          _StatusChip(
+            label: step.$2.tr(),
+            selected: current == step.$1,
+            color: _statusColor(step.$1),
+            onTap: current == step.$1 ? null : () => onChanged(step.$1),
+          ),
+      ],
+    );
+  }
+}
+
+class _StatusChip extends StatelessWidget {
+  const _StatusChip({
+    required this.label,
+    required this.selected,
+    required this.color,
+    this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final Color color;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: selected ? color : color.withValues(alpha: 0.1),
+      borderRadius: BorderRadius.circular(99),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(99),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          child: Text(
+            label,
+            style: TextStyle(
+              color: selected
+                  ? (color == AppColors.gold ? AppColors.primaryDeep : Colors.white)
+                  : AppColors.titleText(context),
+              fontWeight: FontWeight.w800,
+              fontSize: 12,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+Color _statusColor(String status) {
+  return switch (status) {
+    'in_progress' => AppColors.gold,
+    'done' => AppColors.success,
+    _ => AppColors.info,
+  };
 }

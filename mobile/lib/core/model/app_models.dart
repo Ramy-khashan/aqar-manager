@@ -53,6 +53,9 @@ class OrganizationModel {
   final List<Map<String, dynamic>> templates;
 
   bool get isOwner => myRole == 'OWNER';
+  bool get isPropertyOwner => myRole == 'PROPERTY_OWNER';
+  bool get isSupervisor => myRole == 'SUPERVISOR';
+  bool get isSpecialist => myRole == 'SPECIALIST';
 
   factory OrganizationModel.fromMap(Map<String, dynamic> map) {
     return OrganizationModel(
@@ -217,6 +220,19 @@ class TaskModel {
       clientId: map['client_id']?.toString() ?? map['clientId']?.toString(),
     );
   }
+
+  TaskModel copyWith({String? status, String? title}) {
+    return TaskModel(
+      id: id,
+      stageId: stageId,
+      title: title ?? this.title,
+      status: status ?? this.status,
+      description: description,
+      deadline: deadline,
+      assignedToUserId: assignedToUserId,
+      clientId: clientId,
+    );
+  }
 }
 
 class ExpenseModel {
@@ -326,6 +342,90 @@ class MemberModel {
       fullName: profile['full_name']?.toString() ?? map['fullName']?.toString(),
       email: profile['email']?.toString() ?? map['email']?.toString(),
       specialty: map['specialty']?.toString(),
+    );
+  }
+}
+
+class FollowUpNoteModel {
+  const FollowUpNoteModel({
+    required this.id,
+    required this.propertyId,
+    required this.authorId,
+    required this.body,
+    required this.createdAt,
+    this.stageId,
+    this.taskId,
+    this.expenseId,
+    this.authorName,
+  });
+
+  final String id;
+  final String propertyId;
+  final String? stageId;
+  final String? taskId;
+  final String? expenseId;
+  final String authorId;
+  final String? authorName;
+  final String body;
+  final DateTime createdAt;
+
+  factory FollowUpNoteModel.fromMap(Map<String, dynamic> map) {
+    final profile = map['profiles'] is Map
+        ? Map<String, dynamic>.from(map['profiles'] as Map)
+        : <String, dynamic>{};
+    return FollowUpNoteModel(
+      id: '${map['id']}',
+      propertyId: '${map['property_id'] ?? map['propertyId'] ?? ''}',
+      stageId: map['stage_id']?.toString() ?? map['stageId']?.toString(),
+      taskId: map['task_id']?.toString() ?? map['taskId']?.toString(),
+      expenseId: map['expense_id']?.toString() ?? map['expenseId']?.toString(),
+      authorId: '${map['author_id'] ?? map['authorId'] ?? ''}',
+      authorName:
+          profile['full_name']?.toString() ?? map['authorName']?.toString(),
+      body: '${map['body'] ?? ''}',
+      createdAt:
+          DateTime.tryParse('${map['created_at'] ?? map['createdAt'] ?? ''}') ??
+              DateTime.now(),
+    );
+  }
+}
+
+class ActivityLogModel {
+  const ActivityLogModel({
+    required this.id,
+    required this.propertyId,
+    required this.userId,
+    required this.action,
+    required this.createdAt,
+    this.metadata = const {},
+    this.authorName,
+  });
+
+  final String id;
+  final String propertyId;
+  final String userId;
+  final String action;
+  final Map<String, dynamic> metadata;
+  final DateTime createdAt;
+  final String? authorName;
+
+  factory ActivityLogModel.fromMap(Map<String, dynamic> map) {
+    final profile = map['profiles'] is Map
+        ? Map<String, dynamic>.from(map['profiles'] as Map)
+        : <String, dynamic>{};
+    return ActivityLogModel(
+      id: '${map['id']}',
+      propertyId: '${map['property_id'] ?? map['propertyId'] ?? ''}',
+      userId: '${map['user_id'] ?? map['userId'] ?? ''}',
+      action: '${map['action'] ?? ''}',
+      metadata: map['metadata'] is Map
+          ? Map<String, dynamic>.from(map['metadata'] as Map)
+          : const {},
+      createdAt:
+          DateTime.tryParse('${map['created_at'] ?? map['createdAt'] ?? ''}') ??
+              DateTime.now(),
+      authorName:
+          profile['full_name']?.toString() ?? map['authorName']?.toString(),
     );
   }
 }

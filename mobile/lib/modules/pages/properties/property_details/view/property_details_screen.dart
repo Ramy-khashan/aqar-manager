@@ -9,6 +9,7 @@ import '../../../../../core/components/app_widgets.dart';
 import '../../../../../core/utils/constants/app_colors.dart';
 import '../../../../../core/utils/constants/app_enums.dart';
 import '../../../../../core/utils/functions/router_handler.dart';
+import '../../follow_up/view/follow_up_tab.dart';
 import '../controller/property_details_bloc.dart';
 
 class PropertyDetailsScreen extends StatelessWidget {
@@ -23,13 +24,17 @@ class PropertyDetailsScreen extends StatelessWidget {
           return const Scaffold(body: AppLoader());
         }
         final property = state.property!;
+        final followUpFirst = state.isReadOnly;
         return DefaultTabController(
-          length: 4,
+          length: 5,
+          initialIndex: followUpFirst ? 0 : 1,
           child: Scaffold(
             appBar: AppBar(
               title: Text(property.name),
               bottom: TabBar(
+                isScrollable: true,
                 tabs: [
+                  Tab(text: 'follow_up'.tr()),
                   Tab(text: 'stages'.tr()),
                   Tab(text: 'expenses'.tr()),
                   Tab(text: 'members'.tr()),
@@ -37,20 +42,23 @@ class PropertyDetailsScreen extends StatelessWidget {
                 ],
               ),
             ),
-            floatingActionButton: FloatingActionButton(
-              onPressed: () => RouterHandler.navigate(
-                context,
-                AppRouterKeys.addStage,
-                pathParameters: {'id': id},
-              ),
-              child: const Icon(Icons.add),
-            ),
+            floatingActionButton: state.canEdit
+                ? FloatingActionButton(
+                    onPressed: () => RouterHandler.navigate(
+                      context,
+                      AppRouterKeys.addStage,
+                      pathParameters: {'id': id},
+                    ),
+                    child: const Icon(Icons.add),
+                  )
+                : null,
             body: TabBarView(
               children: [
+                const FollowUpTab(),
                 _StagesTab(propertyId: id),
                 _ExpensesTab(),
                 _MembersTab(),
-                _PhotosTab(),
+                _PhotosTab(canEdit: state.canEdit),
               ],
             ),
           ),
@@ -153,20 +161,24 @@ class _MembersTab extends StatelessWidget {
 }
 
 class _PhotosTab extends StatelessWidget {
+  const _PhotosTab({required this.canEdit});
+  final bool canEdit;
+
   @override
   Widget build(BuildContext context) {
     final images = context.watch<PropertyDetailsBloc>().state.property?.images ?? [];
     return Column(
       children: [
-        Padding(
-          padding: const EdgeInsets.all(12),
-          child: OutlinedButton.icon(
-            onPressed: () =>
-                PropertyDetailsBloc.get(context).add(const PropertyPhotoPicked()),
-            icon: const Icon(Icons.add_a_photo_outlined),
-            label: Text('photos'.tr()),
+        if (canEdit)
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: OutlinedButton.icon(
+              onPressed: () =>
+                  PropertyDetailsBloc.get(context).add(const PropertyPhotoPicked()),
+              icon: const Icon(Icons.add_a_photo_outlined),
+              label: Text('photos'.tr()),
+            ),
           ),
-        ),
         Expanded(
           child: images.isEmpty
               ? const AppEmpty()

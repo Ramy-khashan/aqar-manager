@@ -4,8 +4,10 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../config/router/app_router_keys.dart';
+import '../../../../core/components/app_widgets.dart';
 import '../../../../core/utils/constants/app_colors.dart';
 import '../../../../core/utils/constants/app_enums.dart';
+import '../../../../core/utils/functions/responsive.dart';
 import '../../../../core/utils/functions/router_handler.dart';
 import '../controller/language_bloc.dart';
 
@@ -21,31 +23,21 @@ class LanguageScreen extends StatelessWidget {
           if (context.mounted) {
             RouterHandler.navigate(
               context,
-              AppRouterKeys.signIn,
+              AppRouterKeys.onboarding,
               routerType: RouterType.goName,
             );
           }
         }
       },
       builder: (context, state) {
-        return Scaffold(
-          body: SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const SizedBox(height: 32),
-                  const Icon(Icons.language, size: 64, color: AppColors.primary),
-                  const SizedBox(height: 16),
-                  Text('choose_language'.tr(), style: Theme.of(context).textTheme.headlineSmall),
-                  const SizedBox(height: 24),
-                  _item(context, 'العربية', 'ar'),
-                  _item(context, 'English', 'en'),
-                  _item(context, 'Français', 'fr'),
-                ].animate(interval: 80.ms).fadeIn().slideX(begin: 0.08),
-              ),
-            ),
+        return AuthScaffold(
+          title: 'choose_language'.tr(),
+          child: Column(
+            children: [
+              _item(context, 'العربية', 'ar'),
+              _item(context, 'English', 'en'),
+              _item(context, 'Français', 'fr'),
+            ].animate(interval: 80.ms).fadeIn().slideX(begin: 0.08),
           ),
         );
       },
@@ -53,11 +45,16 @@ class LanguageScreen extends StatelessWidget {
   }
 
   Widget _item(BuildContext context, String label, String code) {
-    return Card(
-      child: ListTile(
-        title: Text(label),
-        trailing: const Icon(Icons.chevron_right),
-        onTap: () => LanguageBloc.get(context).add(LanguageSelected(code)),
+    return Padding(
+      padding: EdgeInsets.only(bottom: 12.height),
+      child: Material(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(28.radius),
+        child: ListTile(
+          title: Text(label, style: const TextStyle(color: AppColors.primaryDeep, fontWeight: FontWeight.w700)),
+          trailing: const Icon(Icons.chevron_right, color: AppColors.gold),
+          onTap: () => LanguageBloc.get(context).add(LanguageSelected(code)),
+        ),
       ),
     );
   }

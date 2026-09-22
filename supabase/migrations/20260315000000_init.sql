@@ -222,8 +222,34 @@ begin
     new.email,
     nullif(new.raw_user_meta_data->>'phone', '')
   )
-  on conflict (id) do nothing;
+  on conflict (id) do update
+    set
+      full_name = coalesce(nullif(excluded.full_name, ''), public.profiles.full_name),
+      email = coalesce(excluded.email, public.profiles.email),
+      phone = coalesce(excluded.phone, public.profiles.phone);
   return new;
+exception
+  when unique_violation then
+    begin
+      insert into public.profiles (id, full_name, email)
+      values (
+        new.id,
+        coalesce(new.raw_user_meta_data->>'full_name', ''),
+        new.email
+      )
+      on conflict (id) do nothing;
+    exception
+      when unique_violation then
+        insert into public.profiles (id, full_name)
+        values (new.id, coalesce(new.raw_user_meta_data->>'full_name', ''))
+        on conflict (id) do nothing;
+      when others then
+        raise warning 'handle_new_user nested: %', sqlerrm;
+    end;
+    return new;
+  when others then
+    raise warning 'handle_new_user: %', sqlerrm;
+    return new;
 end;
 $$;
 

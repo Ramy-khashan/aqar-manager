@@ -21,10 +21,17 @@ class StageTaskCreated extends StageDetailsEvent {
   const StageTaskCreated();
 }
 
-class StageTaskStatusCycled extends StageDetailsEvent {
-  const StageTaskStatusCycled({required this.taskId, required this.status});
+class StageTaskStatusChanged extends StageDetailsEvent {
+  const StageTaskStatusChanged({required this.taskId, required this.status});
   final String taskId;
   final String status;
   @override
   List<Object?> get props => [taskId, status];
+}
+
+class StageNoteSubmitted extends StageDetailsEvent {
+  const StageNoteSubmitted(this.body);
+  final String body;
+  @override
+  List<Object?> get props => [body];
 }
