@@ -7,18 +7,13 @@ Thumbs.db
 .vscode/
 *.iml
 
-# Env
+# Env / secrets
 .env
 .env.local
 .env.*.local
 !.env.example
-
-# Node
-node_modules/
-dist/
-coverage/
-*.log
-npm-debug.log*
+*-firebase-adminsdk-*.json
+service-account*.json
 
 # Flutter
 mobile/.dart_tool/
@@ -30,14 +25,11 @@ mobile/.pub-cache/
 mobile/.pub/
 mobile/ios/Pods/
 mobile/ios/.symlinks/
+mobile/ios/Flutter/Generated.xcconfig
+mobile/ios/Flutter/flutter_export_environment.sh
 mobile/android/.gradle/
 mobile/android/local.properties
-*.iml
 
-# Uploads
-backend/uploads/
-backend/generated/
-
-# Prisma
-backend/prisma/*.db
-backend/prisma/*.db-journal
+# Supabase CLI
+supabase/.branches/
+supabase/.temp/

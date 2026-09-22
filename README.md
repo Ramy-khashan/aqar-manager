@@ -2,63 +2,57 @@
 
 تطبيق Flutter + **Supabase** لإدارة العقارات أثناء البناء والتشطيب: المراحل، الميزانية، الفريق، ومتابعة المالك.
 
-**مصدر الحقيقة:** الموبايل يتكلم مع Supabase مباشرة (Auth + Postgres RLS + RPCs + Storage). الـ NestJS في مجلد `backend/` مسار قديم وغير مستخدم من التطبيق الحالي.
+**مصدر الحقيقة:** الموبايل يتكلم مع Supabase مباشرة (Auth + Postgres RLS + RPCs + Storage).
 
 دليل العميل: [`docs/CLIENT_GUIDE.md`](docs/CLIENT_GUIDE.md)
 
-إعدادات عن بُعد (تحديث إجباري / صيانة / أعلام ميزات): شغّل `supabase/migrations/20260922000000_phase1_app_config.sql` في SQL Editor.
-
-
 ## المتطلبات
 
-- Node.js 20+
 - Flutter 3.9+
-- PostgreSQL 15+
+- حساب Supabase (المشروع الحالي: `ohoptzzebxcfrdxzdfdu`)
+- مشروع Firebase للإشعارات والإعدادات عن بُعد (`aqar-manager-8bbb4`)
 
-Docker اختياري (`docker-compose.yml`).
-
-## التشغيل المحلي
-
-### 1) قاعدة البيانات
-
-```bash
-# لو Docker متاح:
-docker compose up -d postgres
-
-# أو PostgreSQL محلي بنفس بيانات .env:
-# postgresql://aqar:aqar@localhost:5432/property_db
-```
-
-### 2) الباك إند
-
-```bash
-cd backend
-cp .env.example .env
-npm install
-npx prisma migrate dev --name init
-npx prisma db seed
-npm run start:dev
-```
-
-- API: `http://localhost:3000/api`
-- Swagger: `http://localhost:3000/api/docs`
-- حساب تجريبي بعد الـ seed: `owner@aqar.test` / `Password1`
-
-### 3) الموبايل
+## التشغيل
 
 ```bash
 cd mobile
 flutter pub get
-flutter run --dart-define=API_BASE_URL=http://127.0.0.1:3000/api
+flutter run
 ```
 
-على محاكي Android استخدم `http://10.0.2.2:3000/api`.
+بيانات Supabase لها قيم افتراضية في `mobile/lib/core/utils/constants/app_config.dart`، وينفع تتجاوزها وقت البناء:
+
+```bash
+flutter run --dart-define=SUPABASE_URL=... --dart-define=SUPABASE_ANON_KEY=...
+```
+
+## قاعدة البيانات
+
+شغّل ملفات `supabase/migrations/` بالترتيب في SQL Editor:
+
+| الملف | الغرض |
+|---|---|
+| `20260315000000_init.sql` | الجداول، الـ RLS، الـ RPCs |
+| `20260315200000_property_owner_follow_up.sql` | متابعة المالك والملاحظات |
+| `20260316120000_fix_signup_profile_trigger.sql` | إصلاح إنشاء البروفايل عند التسجيل |
+| `20260922000000_phase1_app_config.sql` | تحديث إجباري / صيانة / أعلام ميزات |
+| `20260922010000_notifications_push_webhook.sql` | استدعاء `notify-push` عند إدخال إشعار |
+
+## الإشعارات
+
+```bash
+supabase link --project-ref ohoptzzebxcfrdxzdfdu
+supabase functions deploy notify-push --use-api
+```
+
+الفانكشن محتاجة secret اسمه `FIREBASE_SERVICE_ACCOUNT` (محتوى ملف الـ service account من Firebase).
 
 ## الهيكل
 
 ```
-backend/   NestJS + Prisma + PostgreSQL
-mobile/     Flutter (Riverpod, go_router, Hive offline sync)
+mobile/     Flutter (Bloc, GetIt, go_router, Hive offline sync)
+supabase/   migrations + edge functions
+docs/       دليل العميل
 ```
 
 ## أوفلاين
@@ -68,6 +62,5 @@ mobile/     Flutter (Riverpod, go_router, Hive offline sync)
 ## الاختبار
 
 ```bash
-cd backend && npm test
-cd mobile && flutter test
+cd mobile && flutter analyze && flutter test
 ```
