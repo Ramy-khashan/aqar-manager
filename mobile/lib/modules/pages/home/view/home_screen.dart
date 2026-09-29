@@ -4,10 +4,13 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../config/router/app_router_keys.dart';
+import '../../../../core/components/app_surfaces.dart';
 import '../../../../core/components/app_widgets.dart';
+import '../../../../core/components/building_progress.dart';
 import '../../../../core/model/app_models.dart';
 import '../../../../core/utils/constants/app_colors.dart';
 import '../../../../core/utils/constants/app_enums.dart';
+import '../../../../core/utils/functions/common_fun.dart';
 import '../../../../core/utils/functions/responsive.dart';
 import '../../../../core/utils/functions/router_handler.dart';
 import '../../../../core/utils/functions/service_locator.dart';
@@ -34,79 +37,54 @@ class HomeScreen extends StatelessWidget {
           );
         }
         final session = sl<SessionService>();
-        final ownerPortal = session.isPropertyOwner;
+        final late_ = state.delayedStages;
         return RefreshIndicator(
           onRefresh: () async => HomeBloc.get(context).add(const HomeLoaded()),
-          child: CustomScrollView(
-            slivers: [
-              SliverPadding(
-                padding: context.responsivePadding,
-                sliver: SliverToBoxAdapter(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        ownerPortal ? 'owner_dashboard_title'.tr() : 'welcome_title'.tr(),
-                        style: TextStyle(
-                          color: AppColors.accent(context),
-                          fontWeight: FontWeight.w800,
-                          fontSize: context.responsiveFontScale(22),
-                        ),
-                      ).animate().fadeIn(),
-                      Text(
-                        ownerPortal
-                            ? 'owner_dashboard_subtitle'.tr()
-                            : 'welcome_subtitle'.tr(),
-                        style: TextStyle(
-                          color: AppColors.mutedText(context),
-                          fontSize: context.responsiveFontScale(13),
-                        ),
-                      ),
-                      SizedBox(height: 16.height),
-                      _KpiGrid(state: state, ownerPortal: ownerPortal),
-                      if (state.nextDeadline != null) ...[
-                        SizedBox(height: 12.height),
-                        _DeadlineCard(item: state.nextDeadline!),
-                      ],
-                      if (state.delayedStages.isNotEmpty) ...[
-                        SizedBox(height: 12.height),
-                        _AlertsCard(items: state.delayedStages.take(3).toList()),
-                      ],
-                      SizedBox(height: 16.height),
-                      AppSectionTitle('properties_count'.tr()),
-                    ],
+          child: ListView(
+            padding: context.responsivePadding.add(
+              const EdgeInsets.only(bottom: 32),
+            ),
+            children: [
+              const _Greeting(),
+              SizedBox(height: 18.height),
+              if (late_.isNotEmpty)
+                HazardCard(
+                  title: 'delayed_properties'.tr(),
+                  subtitle: late_
+                      .take(2)
+                      .map((e) => '${e.$1.name} — ${e.$2.name}')
+                      .join('\n'),
+                  actionLabel: 'view_details'.tr(),
+                  onAction: () => RouterHandler.navigate(
+                    context,
+                    AppRouterKeys.propertyDetails,
+                    pathParameters: {'id': late_.first.$1.id},
                   ),
-                ),
-              ),
+                ).animate().fadeIn(),
+              if (state.plannedMax > 0) ...[
+                SizedBox(height: 12.height),
+                _BudgetCard(spent: state.spent, planned: state.plannedMax),
+              ],
+              SectionHeading('your_properties'.tr()),
               if (state.properties.isEmpty)
-                SliverFillRemaining(
+                Padding(
+                  padding: EdgeInsets.only(top: 40.height),
                   child: AppEmpty(
                     message: 'empty_properties'.tr(),
                     actionLabel: session.isOwner ? 'add_property'.tr() : null,
                     onAction: session.isOwner
-                        ? () => RouterHandler.navigate(context, AppRouterKeys.addProperty)
+                        ? () => RouterHandler.navigate(
+                              context, AppRouterKeys.addProperty)
                         : null,
                   ),
                 )
               else
-                SliverPadding(
-                  padding: context.responsivePadding,
-                  sliver: SliverGrid(
-                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: ResponsiveUtils.gridColumns(context),
-                      mainAxisSpacing: 12,
-                      crossAxisSpacing: 12,
-                      childAspectRatio: context.isTablet ? 2.6 : 2.3,
-                    ),
-                    delegate: SliverChildBuilderDelegate(
-                      (context, i) => FadeSlide(
-                        index: i,
-                        child: _PropertyCard(property: state.properties[i]),
+                ...state.properties.asMap().entries.map(
+                      (e) => FadeSlide(
+                        index: e.key,
+                        child: _PropertyRow(property: e.value),
                       ),
-                      childCount: state.properties.length,
                     ),
-                  ),
-                ),
             ],
           ),
         );
@@ -115,63 +93,78 @@ class HomeScreen extends StatelessWidget {
   }
 }
 
-class _KpiGrid extends StatelessWidget {
-  const _KpiGrid({required this.state, required this.ownerPortal});
-  final HomeState state;
-  final bool ownerPortal;
+class _Greeting extends StatelessWidget {
+  const _Greeting();
 
   @override
   Widget build(BuildContext context) {
-    final tiles = ownerPortal
-        ? [
-            _chip(context, 'completion'.tr(), '${state.avgCompletion.round()}%'),
-            _chip(context, 'spent'.tr(), '${state.spent}'),
-            _chip(context, 'planned_budget'.tr(), '${state.plannedMax}'),
-            _chip(context, 'overdue'.tr(), '${state.delayedStages.length}'),
-          ]
-        : [
-            _chip(context, 'properties_count'.tr(), '${state.properties.length}'),
-            _chip(context, 'completion'.tr(), '${state.avgCompletion.round()}%'),
-            _chip(context, 'in_progress'.tr(), '${state.inProgress}'),
-            _chip(context, 'overdue'.tr(), '${state.delayedStages.length}'),
-          ];
-    return GridView.count(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      crossAxisCount: context.byDevice(
-        mobilePortrait: 2,
-        mobileLandscape: 4,
-        tablet: 4,
-      ),
-      mainAxisSpacing: 12,
-      crossAxisSpacing: 12,
-      childAspectRatio: context.isTablet ? 1.6 : 1.45,
-      children: tiles,
-    ).animate().fadeIn();
+    final session = sl<SessionService>();
+    final name = (session.user?.fullName ?? '').split(' ').first;
+    final morning = DateTime.now().hour < 17;
+    final key = morning ? 'greeting_morning' : 'greeting_evening';
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          key.tr().replaceFirst('{}', name).trim(),
+          style: TextStyle(
+            color: AppColors.titleText(context),
+            fontWeight: FontWeight.w700,
+            fontSize: context.responsiveFontScale(24),
+            height: 1.2,
+          ),
+        ).animate().fadeIn(),
+        SizedBox(height: 2.height),
+        Text(
+          session.isClient
+              ? 'owner_dashboard_subtitle'.tr()
+              : 'welcome_subtitle'.tr(),
+          style: TextStyle(
+            color: AppColors.mutedText(context),
+            fontSize: context.responsiveFontScale(14),
+          ),
+        ),
+      ],
+    );
   }
+}
 
-  Widget _chip(BuildContext context, String label, String value) {
+class _BudgetCard extends StatelessWidget {
+  const _BudgetCard({required this.spent, required this.planned});
+  final num spent;
+  final num planned;
+
+  @override
+  Widget build(BuildContext context) {
+    final ratio = planned == 0 ? 0.0 : (spent / planned).toDouble();
+    final over = ratio > 1;
     return Card(
       child: Padding(
-        padding: EdgeInsets.all(12.radius),
+        padding: EdgeInsets.all(16.radius),
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              value,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+              'budget_sentence'.tr(args: [
+                shortMoney(spent),
+                shortMoney(planned),
+                shortMoney(planned - spent),
+              ]),
               style: TextStyle(
-                color: AppColors.accent(context),
-                fontWeight: FontWeight.w800,
-                fontSize: context.responsiveFontScale(20),
+                color: AppColors.titleText(context),
+                fontWeight: FontWeight.w700,
+                fontSize: context.responsiveFontScale(15),
+                height: 1.5,
               ),
             ),
+            SizedBox(height: 12.height),
+            AppProgressBar(
+              value: ratio,
+              color: over ? AppColors.danger(context) : AppColors.accent(context),
+            ),
+            SizedBox(height: 6.height),
             Text(
-              label,
-              textAlign: TextAlign.center,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
+              '${(ratio * 100).round()}% ${'spent_percent'.tr()}',
               style: TextStyle(
                 color: AppColors.mutedText(context),
                 fontSize: context.responsiveFontScale(12),
@@ -180,116 +173,84 @@ class _KpiGrid extends StatelessWidget {
           ],
         ),
       ),
-    );
+    ).animate().fadeIn();
   }
 }
 
-class _DeadlineCard extends StatelessWidget {
-  const _DeadlineCard({required this.item});
-  final (PropertyModel, StageModel) item;
-
-  @override
-  Widget build(BuildContext context) {
-    final date = item.$2.deadline!.toIso8601String().split('T').first;
-    return Card(
-      child: ListTile(
-        leading: const Icon(Icons.event_outlined, color: AppColors.gold),
-        title: Text('next_deadline'.tr(), style: const TextStyle(fontWeight: FontWeight.w800)),
-        subtitle: Text('${item.$1.name} • ${item.$2.name} • $date'),
-        onTap: () => RouterHandler.navigate(
-          context,
-          AppRouterKeys.propertyDetails,
-          pathParameters: {'id': item.$1.id},
-        ),
-      ),
-    );
-  }
-}
-
-class _AlertsCard extends StatelessWidget {
-  const _AlertsCard({required this.items});
-  final List<(PropertyModel, StageModel)> items;
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      color: AppColors.error.withValues(alpha: 0.08),
-      child: Padding(
-        padding: EdgeInsets.all(12.radius),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'delayed_properties'.tr(),
-              style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.error),
-            ),
-            ...items.map(
-              (e) => Padding(
-                padding: const EdgeInsets.only(top: 6),
-                child: Text('${e.$1.name} • ${e.$2.name}'),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _PropertyCard extends StatelessWidget {
-  const _PropertyCard({required this.property});
+class _PropertyRow extends StatelessWidget {
+  const _PropertyRow({required this.property});
   final PropertyModel property;
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      child: InkWell(
-        borderRadius: BorderRadius.circular(20),
-        onTap: () => RouterHandler.navigate(
-          context,
-          AppRouterKeys.propertyDetails,
-          pathParameters: {'id': property.id},
-        ),
-        child: Padding(
-          padding: EdgeInsets.all(14.radius),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  const Icon(Icons.apartment_rounded, color: AppColors.gold),
-                  SizedBox(width: 8.width),
-                  Expanded(
-                    child: Text(
-                      property.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontWeight: FontWeight.w800),
-                    ),
+    final floors = property.stages
+        .map((s) => BuildingFloor(
+              label: s.name,
+              state: floorStateFor(status: s.status, deadline: s.deadline),
+            ))
+        .toList();
+    final done = property.stages.where((s) => s.status == 'completed').length;
+    return Padding(
+      padding: EdgeInsets.only(bottom: 10.height),
+      child: Card(
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: () => RouterHandler.navigate(
+            context,
+            AppRouterKeys.propertyDetails,
+            pathParameters: {'id': property.id},
+          ),
+          child: Padding(
+            padding: EdgeInsets.all(14.radius),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                BuildingProgress(floors: floors, width: 52, height: 68),
+                SizedBox(width: 14.width),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        property.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: AppColors.titleText(context),
+                          fontWeight: FontWeight.w700,
+                          fontSize: context.responsiveFontScale(16),
+                        ),
+                      ),
+                      Text(
+                        property.address?.isNotEmpty == true
+                            ? property.address!
+                            : 'type_${property.type}'.tr(),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: AppColors.mutedText(context),
+                          fontSize: context.responsiveFontScale(13),
+                        ),
+                      ),
+                      SizedBox(height: 10.height),
+                      AppProgressBar(
+                        value: property.completionPercentage / 100,
+                      ),
+                      SizedBox(height: 6.height),
+                      Text(
+                        '$done ${'of'.tr()} ${property.stages.length} '
+                        '${'stages'.tr()} ${'done_short'.tr()}',
+                        style: TextStyle(
+                          color: AppColors.mutedText(context),
+                          fontSize: context.responsiveFontScale(12),
+                        ),
+                      ),
+                    ],
                   ),
-                  Chip(
-                    label: Text('status_${property.status}'.tr()),
-                    backgroundColor: AppColors.gold.withValues(alpha: 0.15),
-                    labelStyle: TextStyle(color: AppColors.accent(context), fontSize: 11),
-                    side: BorderSide.none,
-                  ),
-                ],
-              ),
-              Text(
-                'type_${property.type}'.tr(),
-                style: TextStyle(color: AppColors.mutedText(context)),
-              ),
-              const Spacer(),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(8),
-                child: LinearProgressIndicator(
-                  value: (property.completionPercentage / 100).clamp(0, 1).toDouble(),
-                  minHeight: 8,
-                  color: AppColors.gold,
-                  backgroundColor: AppColors.track(context),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

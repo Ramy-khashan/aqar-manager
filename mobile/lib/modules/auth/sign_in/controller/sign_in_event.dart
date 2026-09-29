@@ -9,3 +9,7 @@ abstract class SignInEvent extends Equatable {
 class SignInSubmitted extends SignInEvent {
   const SignInSubmitted();
 }
+
+class SignInConfirmationResent extends SignInEvent {
+  const SignInConfirmationResent();
+}

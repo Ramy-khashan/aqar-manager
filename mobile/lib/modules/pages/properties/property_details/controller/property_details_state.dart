@@ -15,6 +15,9 @@ class PropertyDetailsState extends Equatable {
     this.canEdit = false,
     this.canAddNotes = false,
     this.isReadOnly = false,
+    this.canCloseStage = false,
+    this.canCloseProperty = false,
+    this.canReopen = false,
     this.errorMsg,
   });
 
@@ -31,7 +34,12 @@ class PropertyDetailsState extends Equatable {
   final bool canEdit;
   final bool canAddNotes;
   final bool isReadOnly;
+  final bool canCloseStage;
+  final bool canCloseProperty;
+  final bool canReopen;
   final String? errorMsg;
+
+  bool get isLocked => property?.isClosed ?? false;
 
   num get spent => expenses.fold<num>(0, (sum, e) => sum + e.amount);
 
@@ -57,6 +65,9 @@ class PropertyDetailsState extends Equatable {
     bool? canEdit,
     bool? canAddNotes,
     bool? isReadOnly,
+    bool? canCloseStage,
+    bool? canCloseProperty,
+    bool? canReopen,
     String? errorMsg,
   }) {
     return PropertyDetailsState(
@@ -74,6 +85,9 @@ class PropertyDetailsState extends Equatable {
       canEdit: canEdit ?? this.canEdit,
       canAddNotes: canAddNotes ?? this.canAddNotes,
       isReadOnly: isReadOnly ?? this.isReadOnly,
+      canCloseStage: canCloseStage ?? this.canCloseStage,
+      canCloseProperty: canCloseProperty ?? this.canCloseProperty,
+      canReopen: canReopen ?? this.canReopen,
       errorMsg: errorMsg,
     );
   }
@@ -93,6 +107,9 @@ class PropertyDetailsState extends Equatable {
         canEdit,
         canAddNotes,
         isReadOnly,
+        canCloseStage,
+        canCloseProperty,
+        canReopen,
         errorMsg,
       ];
 }

@@ -29,6 +29,13 @@ class StageTaskStatusChanged extends StageDetailsEvent {
   List<Object?> get props => [taskId, status];
 }
 
+class StageCloseToggled extends StageDetailsEvent {
+  const StageCloseToggled({required this.close});
+  final bool close;
+  @override
+  List<Object?> get props => [close];
+}
+
 class StageNoteSubmitted extends StageDetailsEvent {
   const StageNoteSubmitted(this.body);
   final String body;

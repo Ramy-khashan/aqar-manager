@@ -37,9 +37,16 @@ class TaskApis {
     });
   }
 
-  static Future<Either<String, Unit>> updateStatus(String id, String status) {
-    return logApi('task.updateStatus', params: {'id': id, 'status': status}, () async {
-      await _client.from('tasks').update({'status': status}).eq('id', id);
+  /// `pending`, `in_progress` or `done`.
+  ///
+  /// One RPC for all three, so a task that is already closed can move back
+  /// without needing the owner-only reopen path.
+  static Future<Either<String, Unit>> setStatus(String id, String status) {
+    return logApi('task.setStatus', params: {'id': id, 'status': status}, () async {
+      await _client.rpc('set_task_status', params: {
+        'p_id': id,
+        'p_status': status,
+      });
       return const Right(unit);
     });
   }

@@ -4,9 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/components/app_surfaces.dart';
 import '../../../../core/components/app_widgets.dart';
 import '../../../../core/utils/constants/app_colors.dart';
 import '../../../../core/utils/constants/app_enums.dart';
+import '../../../../core/utils/functions/common_fun.dart';
 import '../../../../core/utils/functions/responsive.dart';
 import '../controller/statistics_bloc.dart';
 
@@ -30,29 +32,26 @@ class StatisticsScreen extends StatelessWidget {
         return ListView(
           padding: context.responsivePadding,
           children: [
-            Text(
-              'statistics'.tr(),
-              style: TextStyle(
-                color: AppColors.isDark(context) ? AppColors.gold : AppColors.primary,
-                fontWeight: FontWeight.w800,
-                fontSize: context.responsiveFontScale(22),
-              ),
-            ),
+            AppPageTitle('statistics'.tr()),
             SizedBox(height: 16.height),
             Wrap(
               spacing: 12,
               runSpacing: 12,
               children: [
-                _card(context, 'total_expenses'.tr(), '${data['totalActualExpense'] ?? 0}'),
+                _card(
+                  context,
+                  'total_expenses'.tr(),
+                  shortMoney((data['totalActualExpense'] as num?) ?? 0),
+                ),
                 _card(
                   context,
                   'planned_budget'.tr(),
-                  '${data['totalPlannedBudget']?['min'] ?? 0} - ${data['totalPlannedBudget']?['max'] ?? 0}',
+                  shortMoney((data['totalPlannedBudget']?['max'] as num?) ?? 0),
                 ),
                 _card(context, 'completion'.tr(), '${data['completionPercentage'] ?? 0}%'),
               ],
             ).animate().fadeIn(),
-            SizedBox(height: 24.height),
+            SectionHeading('budget_vs_spent'.tr()),
             Card(
               child: SizedBox(
                 height: context.byDevice(mobilePortrait: 240, mobileLandscape: 220, tablet: 320),
@@ -60,18 +59,30 @@ class StatisticsScreen extends StatelessWidget {
                   padding: const EdgeInsets.all(16),
                   child: PieChart(
                     PieChartData(
+                      sectionsSpace: 2,
                       sections: byType.isEmpty
-                          ? [PieChartSectionData(value: 1, color: AppColors.info, title: '')]
+                          ? [
+                              PieChartSectionData(
+                                value: 1,
+                                color: AppColors.border(context),
+                                title: '',
+                              )
+                            ]
                           : byType.asMap().entries.map((e) {
                               return PieChartSectionData(
                                 value: (e.value['total'] as num).toDouble(),
                                 title: '${e.value['name']}',
                                 radius: context.isTablet ? 80 : 58,
+                                titleStyle: const TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                  color: Colors.white,
+                                ),
                                 color: [
                                   AppColors.primary,
-                                  AppColors.gold,
-                                  AppColors.info,
-                                  AppColors.warning,
+                                  AppColors.ink,
+                                  AppColors.success,
+                                  AppColors.tape,
                                 ][e.key % 4],
                               );
                             }).toList(),
@@ -95,10 +106,20 @@ class StatisticsScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(label, style: TextStyle(color: AppColors.mutedText(context))),
+              Text(
+                label,
+                style: TextStyle(
+                  color: AppColors.mutedText(context),
+                  fontSize: 13,
+                ),
+              ),
               Text(
                 value,
-                style: TextStyle(color: AppColors.accent(context), fontWeight: FontWeight.w800, fontSize: 18),
+                style: TextStyle(
+                  color: AppColors.titleText(context),
+                  fontWeight: FontWeight.w700,
+                  fontSize: 22,
+                ),
               ),
             ],
           ),

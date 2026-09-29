@@ -17,6 +17,7 @@ part 'sign_in_state.dart';
 class SignInBloc extends Bloc<SignInEvent, SignInState> {
   SignInBloc() : super(const SignInState()) {
     on<SignInSubmitted>(_onSubmit);
+    on<SignInConfirmationResent>(_onResend);
   }
 
   static SignInBloc get(BuildContext context) => context.read<SignInBloc>();
@@ -39,7 +40,13 @@ class SignInBloc extends Bloc<SignInEvent, SignInState> {
       password: passwordController.text,
     );
     await result.fold(
-      (err) async => emit(state.copyWith(status: RequestStatus.failed, errorMsg: err)),
+      (err) async => emit(
+        state.copyWith(
+          status: RequestStatus.failed,
+          errorMsg: err,
+          needsConfirmation: err == 'error_confirm_email',
+        ),
+      ),
       (_) async {
         final org = await AuthApis.loadOrganization();
         await NotificationApis.checkDeadlines();
@@ -53,6 +60,29 @@ class SignInBloc extends Bloc<SignInEvent, SignInState> {
           ),
         );
       },
+    );
+  }
+
+  Future<void> _onResend(
+    SignInConfirmationResent event,
+    Emitter<SignInState> emit,
+  ) async {
+    final email = emailController.text.trim();
+    if (email.isEmpty) {
+      emit(state.copyWith(autoValidate: AutovalidateMode.always));
+      return;
+    }
+    emit(state.copyWith(status: RequestStatus.loading, errorMsg: null));
+    final result = await AuthApis.resendConfirmation(email);
+    result.fold(
+      (err) => emit(state.copyWith(status: RequestStatus.failed, errorMsg: err)),
+      (_) => emit(
+        state.copyWith(
+          status: RequestStatus.init,
+          errorMsg: 'confirmation_resent',
+          needsConfirmation: true,
+        ),
+      ),
     );
   }
 

@@ -47,3 +47,19 @@ class PropertyFollowUpNoteSubmitted extends PropertyDetailsEvent {
   @override
   List<Object?> get props => [body];
 }
+
+/// Closes or reopens the property itself, or one stage inside it.
+class PropertyCloseToggled extends PropertyDetailsEvent {
+  const PropertyCloseToggled({
+    required this.kind,
+    required this.id,
+    required this.close,
+  });
+
+  final String kind;
+  final String id;
+  final bool close;
+
+  @override
+  List<Object?> get props => [kind, id, close];
+}

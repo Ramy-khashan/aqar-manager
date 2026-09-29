@@ -3,37 +3,37 @@ part of 'invite_member_bloc.dart';
 class InviteMemberState extends Equatable {
   const InviteMemberState({
     this.status = RequestStatus.init,
-    this.role = 'SPECIALIST',
-    this.scopeAll = true,
-    this.propertyId,
+    this.level = AccessLevel.worker,
+    this.selected = const {},
     this.properties = const [],
     this.inviteToken,
     this.errorMsg,
   });
 
   final RequestStatus status;
-  final String role;
-  final bool scopeAll;
-  final String? propertyId;
+  final AccessLevel level;
+
+  /// Properties this member will be seated on.
+  final Set<String> selected;
   final List<PropertyModel> properties;
   final String? inviteToken;
   final String? errorMsg;
 
+  /// Managers see the whole org, so there is nothing to pick.
+  bool get needsProperties => !level.seesWholeOrg;
+
   InviteMemberState copyWith({
     RequestStatus? status,
-    String? role,
-    bool? scopeAll,
-    String? propertyId,
-    bool clearProperty = false,
+    AccessLevel? level,
+    Set<String>? selected,
     List<PropertyModel>? properties,
     String? inviteToken,
     String? errorMsg,
   }) {
     return InviteMemberState(
       status: status ?? this.status,
-      role: role ?? this.role,
-      scopeAll: scopeAll ?? this.scopeAll,
-      propertyId: clearProperty ? null : (propertyId ?? this.propertyId),
+      level: level ?? this.level,
+      selected: selected ?? this.selected,
       properties: properties ?? this.properties,
       inviteToken: inviteToken ?? this.inviteToken,
       errorMsg: errorMsg,
@@ -42,5 +42,5 @@ class InviteMemberState extends Equatable {
 
   @override
   List<Object?> get props =>
-      [status, role, scopeAll, propertyId, properties, inviteToken, errorMsg];
+      [status, level, selected, properties, inviteToken, errorMsg];
 }

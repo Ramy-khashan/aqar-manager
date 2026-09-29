@@ -10,23 +10,16 @@ class InviteStarted extends InviteMemberEvent {
   const InviteStarted();
 }
 
-class InviteRoleChanged extends InviteMemberEvent {
-  const InviteRoleChanged(this.role);
-  final String role;
+class InviteLevelChanged extends InviteMemberEvent {
+  const InviteLevelChanged(this.level);
+  final AccessLevel level;
   @override
-  List<Object?> get props => [role];
+  List<Object?> get props => [level];
 }
 
-class InviteScopeChanged extends InviteMemberEvent {
-  const InviteScopeChanged({required this.allProperties});
-  final bool allProperties;
-  @override
-  List<Object?> get props => [allProperties];
-}
-
-class InvitePropertyChanged extends InviteMemberEvent {
-  const InvitePropertyChanged(this.propertyId);
-  final String? propertyId;
+class InvitePropertyToggled extends InviteMemberEvent {
+  const InvitePropertyToggled(this.propertyId);
+  final String propertyId;
   @override
   List<Object?> get props => [propertyId];
 }

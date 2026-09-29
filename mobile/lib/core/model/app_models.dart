@@ -33,29 +33,78 @@ class UserModel {
   }
 }
 
+/// Access levels, mirroring the `public.access_level` enum.
+///
+/// This is the only thing that grants permission. A member's job title is
+/// free text and carries no rights.
+enum AccessLevel {
+  owner,
+  manager,
+  supervisor,
+  accountant,
+  worker,
+  client;
+
+  static AccessLevel? parse(String? raw) => switch (raw) {
+        'OWNER' => AccessLevel.owner,
+        'MANAGER' => AccessLevel.manager,
+        'SUPERVISOR' => AccessLevel.supervisor,
+        'ACCOUNTANT' => AccessLevel.accountant,
+        'WORKER' => AccessLevel.worker,
+        'CLIENT' => AccessLevel.client,
+        _ => null,
+      };
+
+  String get wire => switch (this) {
+        AccessLevel.owner => 'OWNER',
+        AccessLevel.manager => 'MANAGER',
+        AccessLevel.supervisor => 'SUPERVISOR',
+        AccessLevel.accountant => 'ACCOUNTANT',
+        AccessLevel.worker => 'WORKER',
+        AccessLevel.client => 'CLIENT',
+      };
+
+  /// Translation key, e.g. `level_owner`.
+  String get labelKey => 'level_$name';
+
+  // Keep these in step with `can_do()` in the migration. The database is the
+  // authority; these only decide what the UI offers.
+  bool get seesWholeOrg => this == owner || this == manager;
+  bool get canEdit => this == owner || this == manager || this == supervisor;
+  bool get canAddExpense => this != client;
+  bool get canCloseTask => canEdit || this == worker;
+  bool get canCloseStage => canEdit;
+  bool get canCloseProperty => seesWholeOrg;
+  bool get canReopen => seesWholeOrg;
+  bool get canInvite => canEdit;
+  bool get canViewStatistics => this != worker;
+  bool get canAddNotes => this != worker;
+  bool get isReadOnly => this == client;
+}
+
 class OrganizationModel {
   const OrganizationModel({
     required this.id,
     required this.name,
     required this.ownerId,
     this.logoUrl,
-    this.myRole,
-    this.propertyTypes = const [],
-    this.templates = const [],
+    this.level,
+    this.jobTitle,
   });
 
   final String id;
   final String name;
   final String ownerId;
   final String? logoUrl;
-  final String? myRole;
-  final List<Map<String, dynamic>> propertyTypes;
-  final List<Map<String, dynamic>> templates;
+  final AccessLevel? level;
+  final String? jobTitle;
 
-  bool get isOwner => myRole == 'OWNER';
-  bool get isPropertyOwner => myRole == 'PROPERTY_OWNER';
-  bool get isSupervisor => myRole == 'SUPERVISOR';
-  bool get isSpecialist => myRole == 'SPECIALIST';
+  bool get isOwner => level == AccessLevel.owner;
+  bool get isManager => level == AccessLevel.manager;
+  bool get isSupervisor => level == AccessLevel.supervisor;
+  bool get isAccountant => level == AccessLevel.accountant;
+  bool get isWorker => level == AccessLevel.worker;
+  bool get isClient => level == AccessLevel.client;
 
   factory OrganizationModel.fromMap(Map<String, dynamic> map) {
     return OrganizationModel(
@@ -63,17 +112,10 @@ class OrganizationModel {
       name: '${map['name'] ?? ''}',
       ownerId: '${map['ownerId'] ?? map['owner_id'] ?? ''}',
       logoUrl: map['logoUrl']?.toString() ?? map['logo_url']?.toString(),
-      myRole: map['myRole']?.toString() ?? map['my_role']?.toString(),
-      propertyTypes: List<Map<String, dynamic>>.from(
-        (map['propertyTypes'] as List? ?? const []).map(
-          (e) => Map<String, dynamic>.from(e as Map),
-        ),
+      level: AccessLevel.parse(
+        map['level']?.toString() ?? map['my_level']?.toString(),
       ),
-      templates: List<Map<String, dynamic>>.from(
-        (map['templates'] as List? ?? const []).map(
-          (e) => Map<String, dynamic>.from(e as Map),
-        ),
-      ),
+      jobTitle: map['jobTitle']?.toString() ?? map['job_title']?.toString(),
     );
   }
 }
@@ -83,40 +125,56 @@ class PropertyModel {
     required this.id,
     required this.name,
     required this.type,
-    required this.status,
     this.address,
     this.areaSqm,
     this.coverImageUrl,
     this.images = const [],
     this.completionPercentage = 0,
     this.stages = const [],
-    this.organizationId,
+    this.orgId,
+    this.startedAt,
+    this.closedAt,
+    this.closedBy,
   });
 
   final String id;
   final String name;
   final String type;
-  final String status;
   final String? address;
   final num? areaSqm;
   final String? coverImageUrl;
   final List<String> images;
   final num completionPercentage;
   final List<StageModel> stages;
-  final String? organizationId;
+  final String? orgId;
+  final DateTime? startedAt;
+  final DateTime? closedAt;
+  final String? closedBy;
+
+  bool get isClosed => closedAt != null;
+
+  /// Any unfinished stage past its deadline.
+  bool get isLate => !isClosed && stages.any((s) => s.isLate);
+
+  /// Derived, so `status_*` translation keys keep working.
+  String get status {
+    if (isClosed) return 'completed';
+    if (isLate) return 'delayed';
+    if (startedAt != null) return 'in_progress';
+    return 'planning';
+  }
 
   factory PropertyModel.fromMap(Map<String, dynamic> map) {
     final stages = (map['stages'] as List? ?? const [])
         .map((e) => StageModel.fromMap(Map<String, dynamic>.from(e as Map)))
         .toList();
-    final done = stages.where((s) => s.status == 'completed').length;
+    final done = stages.where((s) => s.isClosed).length;
     final computed = map['completionPercentage'] ??
         (stages.isEmpty ? 0 : (100 * done / stages.length));
     return PropertyModel(
       id: '${map['id']}',
       name: '${map['name'] ?? ''}',
       type: '${map['type'] ?? ''}',
-      status: '${map['status'] ?? 'planning'}',
       address: map['address']?.toString(),
       areaSqm: map['area_sqm'] as num? ?? map['areaSqm'] as num?,
       coverImageUrl:
@@ -124,10 +182,17 @@ class PropertyModel {
       images: List<String>.from(map['images'] as List? ?? const []),
       completionPercentage: computed as num,
       stages: stages,
-      organizationId:
-          map['organization_id']?.toString() ?? map['organizationId']?.toString(),
+      orgId: map['org_id']?.toString() ?? map['orgId']?.toString(),
+      startedAt: _time(map['started_at'] ?? map['startedAt']),
+      closedAt: _time(map['closed_at'] ?? map['closedAt']),
+      closedBy: map['closed_by']?.toString() ?? map['closedBy']?.toString(),
     );
   }
+}
+
+DateTime? _time(Object? raw) {
+  if (raw == null) return null;
+  return DateTime.tryParse('$raw');
 }
 
 class StageModel {
@@ -136,28 +201,49 @@ class StageModel {
     required this.propertyId,
     required this.name,
     required this.order,
-    required this.status,
-    this.startDate,
     this.deadline,
     this.budgetMin,
     this.budgetMax,
     this.assignedToUserId,
     this.actualExpense = 0,
     this.completionPercentage = 0,
+    this.startedAt,
+    this.closedAt,
+    this.closedBy,
+    this.propertyClosedAt,
   });
 
   final String id;
   final String propertyId;
   final String name;
   final int order;
-  final String status;
-  final DateTime? startDate;
   final DateTime? deadline;
   final num? budgetMin;
   final num? budgetMax;
   final String? assignedToUserId;
   final num actualExpense;
   final num completionPercentage;
+  final DateTime? startedAt;
+  final DateTime? closedAt;
+  final String? closedBy;
+
+  /// Only filled when the stage was fetched with its parent, see
+  /// `StageApis.getById`.
+  final DateTime? propertyClosedAt;
+
+  bool get isClosed => closedAt != null;
+
+  /// A stage inside a closed property is locked even if it is still open.
+  bool get isLocked => isClosed || propertyClosedAt != null;
+
+  bool get isLate =>
+      !isClosed && deadline != null && deadline!.isBefore(DateTime.now());
+
+  String get status {
+    if (isClosed) return 'completed';
+    if (startedAt != null) return 'in_progress';
+    return 'not_started';
+  }
 
   String get budgetStatus {
     if (budgetMax == null || budgetMax == 0) return 'unknown';
@@ -173,8 +259,6 @@ class StageModel {
       propertyId: '${map['property_id'] ?? map['propertyId'] ?? ''}',
       name: '${map['name'] ?? ''}',
       order: (map['order'] as num?)?.toInt() ?? 0,
-      status: '${map['status'] ?? 'not_started'}',
-      startDate: DateTime.tryParse('${map['start_date'] ?? map['startDate'] ?? ''}'),
       deadline: DateTime.tryParse('${map['deadline'] ?? ''}'),
       budgetMin: map['budget_min'] as num? ?? map['budgetMin'] as num?,
       budgetMax: map['budget_max'] as num? ?? map['budgetMax'] as num?,
@@ -182,6 +266,10 @@ class StageModel {
           map['assigned_to_user_id']?.toString() ?? map['assignedToUserId']?.toString(),
       actualExpense: map['actualExpense'] as num? ?? 0,
       completionPercentage: map['completionPercentage'] as num? ?? 0,
+      startedAt: _time(map['started_at'] ?? map['startedAt']),
+      closedAt: _time(map['closed_at'] ?? map['closedAt']),
+      closedBy: map['closed_by']?.toString() ?? map['closedBy']?.toString(),
+      propertyClosedAt: _time(map['property_closed_at']),
     );
   }
 }
@@ -191,46 +279,76 @@ class TaskModel {
     required this.id,
     required this.stageId,
     required this.title,
-    required this.status,
     this.description,
     this.deadline,
     this.assignedToUserId,
     this.clientId,
+    this.startedAt,
+    this.closedAt,
+    this.closedBy,
   });
 
   final String id;
   final String stageId;
   final String title;
-  final String status;
   final String? description;
   final DateTime? deadline;
   final String? assignedToUserId;
   final String? clientId;
+  final DateTime? startedAt;
+  final DateTime? closedAt;
+  final String? closedBy;
+
+  bool get isClosed => closedAt != null;
+
+  bool get isLate =>
+      !isClosed && deadline != null && deadline!.isBefore(DateTime.now());
+
+  String get status {
+    if (isClosed) return 'done';
+    if (startedAt != null) return 'in_progress';
+    return 'pending';
+  }
 
   factory TaskModel.fromMap(Map<String, dynamic> map) {
     return TaskModel(
       id: '${map['id']}',
       stageId: '${map['stage_id'] ?? map['stageId'] ?? ''}',
       title: '${map['title'] ?? ''}',
-      status: '${map['status'] ?? 'pending'}',
       description: map['description']?.toString(),
       deadline: DateTime.tryParse('${map['deadline'] ?? ''}'),
       assignedToUserId:
           map['assigned_to_user_id']?.toString() ?? map['assignedToUserId']?.toString(),
       clientId: map['client_id']?.toString() ?? map['clientId']?.toString(),
+      startedAt: _time(map['started_at'] ?? map['startedAt']),
+      closedAt: _time(map['closed_at'] ?? map['closedAt']),
+      closedBy: map['closed_by']?.toString() ?? map['closedBy']?.toString(),
     );
   }
 
-  TaskModel copyWith({String? status, String? title}) {
+  /// [status] rebuilds both timestamps together, so the three chips in the UI
+  /// always land on a state the getter can read back.
+  TaskModel copyWith({String? title, String? status}) {
+    final now = DateTime.now();
     return TaskModel(
       id: id,
       stageId: stageId,
       title: title ?? this.title,
-      status: status ?? this.status,
       description: description,
       deadline: deadline,
       assignedToUserId: assignedToUserId,
       clientId: clientId,
+      startedAt: switch (status) {
+        null => startedAt,
+        'pending' => null,
+        _ => startedAt ?? now,
+      },
+      closedAt: switch (status) {
+        null => closedAt,
+        'done' => closedAt ?? now,
+        _ => null,
+      },
+      closedBy: closedBy,
     );
   }
 }
@@ -315,20 +433,27 @@ class MemberModel {
   const MemberModel({
     required this.id,
     required this.userId,
-    required this.role,
     required this.status,
+    this.level,
+    this.jobTitle,
     this.fullName,
     this.email,
-    this.specialty,
+    this.avatarUrl,
   });
 
   final String id;
   final String userId;
-  final String role;
   final String status;
+  final AccessLevel? level;
+
+  /// Free text: «مهندس كهرباء», «عامل نظافة». No effect on permissions.
+  final String? jobTitle;
   final String? fullName;
   final String? email;
-  final String? specialty;
+  final String? avatarUrl;
+
+  String get displayName =>
+      fullName?.isNotEmpty == true ? fullName! : (email ?? userId);
 
   factory MemberModel.fromMap(Map<String, dynamic> map) {
     final profile = map['profiles'] is Map
@@ -337,11 +462,13 @@ class MemberModel {
     return MemberModel(
       id: '${map['id']}',
       userId: '${map['user_id'] ?? map['userId'] ?? ''}',
-      role: '${map['role'] ?? ''}',
       status: '${map['status'] ?? ''}',
+      level: AccessLevel.parse(map['level']?.toString()),
+      jobTitle: map['job_title']?.toString() ?? map['jobTitle']?.toString(),
       fullName: profile['full_name']?.toString() ?? map['fullName']?.toString(),
       email: profile['email']?.toString() ?? map['email']?.toString(),
-      specialty: map['specialty']?.toString(),
+      avatarUrl:
+          profile['avatar_url']?.toString() ?? map['avatarUrl']?.toString(),
     );
   }
 }

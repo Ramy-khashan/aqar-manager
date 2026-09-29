@@ -6,7 +6,7 @@ class NavbarState extends Equatable {
     required this.offline,
     required this.orgName,
     required this.isOwner,
-    required this.isPropertyOwner,
+    required this.isClient,
     required this.canViewTeam,
     required this.canViewStatistics,
     required this.canInvite,
@@ -20,7 +20,7 @@ class NavbarState extends Equatable {
         offline: false,
         orgName: '',
         isOwner: false,
-        isPropertyOwner: false,
+        isClient: false,
         canViewTeam: false,
         canViewStatistics: false,
         canInvite: false,
@@ -33,7 +33,7 @@ class NavbarState extends Equatable {
   final bool offline;
   final String orgName;
   final bool isOwner;
-  final bool isPropertyOwner;
+  final bool isClient;
   final bool canViewTeam;
   final bool canViewStatistics;
   final bool canInvite;
@@ -46,7 +46,7 @@ class NavbarState extends Equatable {
     bool? offline,
     String? orgName,
     bool? isOwner,
-    bool? isPropertyOwner,
+    bool? isClient,
     bool? canViewTeam,
     bool? canViewStatistics,
     bool? canInvite,
@@ -59,7 +59,7 @@ class NavbarState extends Equatable {
       offline: offline ?? this.offline,
       orgName: orgName ?? this.orgName,
       isOwner: isOwner ?? this.isOwner,
-      isPropertyOwner: isPropertyOwner ?? this.isPropertyOwner,
+      isClient: isClient ?? this.isClient,
       canViewTeam: canViewTeam ?? this.canViewTeam,
       canViewStatistics: canViewStatistics ?? this.canViewStatistics,
       canInvite: canInvite ?? this.canInvite,
@@ -75,7 +75,7 @@ class NavbarState extends Equatable {
         offline,
         orgName,
         isOwner,
-        isPropertyOwner,
+        isClient,
         canViewTeam,
         canViewStatistics,
         canInvite,

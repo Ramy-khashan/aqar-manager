@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/model/app_models.dart';
 import '../../../../core/repository/apis/team_apis.dart';
 import '../../../../core/utils/constants/app_enums.dart';
+import '../../../../core/utils/functions/common_fun.dart';
 import '../../../../core/utils/functions/service_locator.dart';
 import '../../../../core/utils/functions/session_service.dart';
 
@@ -36,7 +37,12 @@ class TeamBloc extends Bloc<TeamEvent, TeamState> {
 
   Future<void> _onAccept(TeamInviteAccepted event, Emitter<TeamState> emit) async {
     emit(state.copyWith(status: RequestStatus.loading));
-    final result = await TeamApis.accept(event.token);
+    final token = parseInviteToken(event.token);
+    if (token.isEmpty) {
+      emit(state.copyWith(status: RequestStatus.failed, errorMsg: 'validation_required'));
+      return;
+    }
+    final result = await TeamApis.accept(token);
     await result.fold(
       (err) async => emit(state.copyWith(status: RequestStatus.failed, errorMsg: err)),
       (_) async {

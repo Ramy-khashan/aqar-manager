@@ -11,11 +11,11 @@ class TeamApis {
   static Future<Either<String, List<MemberModel>>> members(String orgId) {
     return logApi('team.members', params: {'orgId': orgId}, () async {
       final rows = await _client
-          .from('organization_members')
-          .select('*, profiles(full_name, email)')
-          .eq('organization_id', orgId)
+          .from('org_members')
+          .select('*, profiles(full_name, email, avatar_url)')
+          .eq('org_id', orgId)
           .neq('status', 'removed')
-          .order('invited_at');
+          .order('created_at');
       return Right(
         (rows as List)
             .map((e) => MemberModel.fromMap(Map<String, dynamic>.from(e as Map)))
@@ -25,27 +25,32 @@ class TeamApis {
   }
 
   static Future<Either<String, Map<String, dynamic>>> invite({
+    required String orgId,
     required String email,
-    required String role,
-    String? specialty,
-    String? propertyId,
+    required AccessLevel level,
+    String? jobTitle,
+    String? phone,
+    List<String> propertyIds = const [],
   }) {
     return logApi(
       'team.invite',
       params: {
+        'orgId': orgId,
         'email': email,
-        'role': role,
-        'specialty': specialty,
-        'propertyId': propertyId,
+        'level': level.wire,
+        'jobTitle': jobTitle,
+        'properties': propertyIds.length,
       },
       () async {
         final data = await _client.rpc(
           'invite_member',
           params: {
+            'p_org': orgId,
             'p_email': email,
-            'p_role': role,
-            'p_specialty': specialty,
-            'p_property_id': propertyId,
+            'p_level': level.wire,
+            'p_job_title': jobTitle,
+            'p_phone': phone,
+            'p_properties': propertyIds,
           },
         );
         return Right(Map<String, dynamic>.from(data as Map? ?? const {}));
@@ -58,5 +63,40 @@ class TeamApis {
       await _client.rpc('accept_invitation', params: {'p_token': token});
       return const Right(unit);
     });
+  }
+
+  /// Replaces the whole seat list for a property in one call.
+  static Future<Either<String, Unit>> setPropertyTeam({
+    required String propertyId,
+    required List<String> userIds,
+  }) {
+    return logApi(
+      'team.setPropertyTeam',
+      params: {'propertyId': propertyId, 'users': userIds.length},
+      () async {
+        await _client.rpc(
+          'set_property_team',
+          params: {'p_property': propertyId, 'p_users': userIds},
+        );
+        return const Right(unit);
+      },
+    );
+  }
+
+  /// Who currently sits on a property.
+  static Future<Either<String, List<String>>> propertyTeam(String propertyId) {
+    return logApi(
+      'team.propertyTeam',
+      params: {'propertyId': propertyId},
+      () async {
+        final rows = await _client
+            .from('property_members')
+            .select('user_id')
+            .eq('property_id', propertyId);
+        return Right(
+          (rows as List).map((e) => '${(e as Map)['user_id']}').toList(),
+        );
+      },
+    );
   }
 }

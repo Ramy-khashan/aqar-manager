@@ -6,27 +6,32 @@ class SignInState extends Equatable {
     this.autoValidate = AutovalidateMode.disabled,
     this.errorMsg,
     this.hasOrg = false,
+    this.needsConfirmation = false,
   });
 
   final RequestStatus status;
   final AutovalidateMode autoValidate;
   final String? errorMsg;
   final bool hasOrg;
+  final bool needsConfirmation;
 
   SignInState copyWith({
     RequestStatus? status,
     AutovalidateMode? autoValidate,
     String? errorMsg,
     bool? hasOrg,
+    bool? needsConfirmation,
   }) {
     return SignInState(
       status: status ?? this.status,
       autoValidate: autoValidate ?? this.autoValidate,
       errorMsg: errorMsg,
       hasOrg: hasOrg ?? this.hasOrg,
+      needsConfirmation: needsConfirmation ?? this.needsConfirmation,
     );
   }
 
   @override
-  List<Object?> get props => [status, autoValidate, errorMsg, hasOrg];
+  List<Object?> get props =>
+      [status, autoValidate, errorMsg, hasOrg, needsConfirmation];
 }

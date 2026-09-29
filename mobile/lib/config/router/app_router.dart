@@ -25,6 +25,7 @@ import '../../modules/common/splash/view/splash_screen.dart';
 import '../../modules/pages/expenses/add_expense/controller/add_expense_bloc.dart';
 import '../../modules/pages/expenses/add_expense/view/add_expense_screen.dart';
 import '../../modules/pages/properties/add_property/controller/add_property_bloc.dart';
+import '../../modules/pages/properties/archive/view/archive_screen.dart';
 import '../../modules/pages/properties/add_property/view/add_property_screen.dart';
 import '../../modules/pages/properties/property_details/controller/property_details_bloc.dart';
 import '../../modules/pages/properties/property_details/view/property_details_screen.dart';
@@ -177,6 +178,7 @@ final appRouter = GoRouter(
         child: const InviteMemberScreen(),
       ),
     ),
+    _route(AppRouterKeys.archive, (_) => const ArchiveScreen()),
     _route(
       AppRouterKeys.syncStatus,
       (_) => BlocProvider(

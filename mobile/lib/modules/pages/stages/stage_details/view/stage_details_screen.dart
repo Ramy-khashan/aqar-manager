@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../../config/router/app_router_keys.dart';
 import '../../../../../core/components/app_widgets.dart';
+import '../../../../../core/components/close_controls.dart';
 import '../../../../../core/model/app_models.dart';
 import '../../../../../core/utils/constants/app_colors.dart';
 import '../../../../../core/utils/constants/app_enums.dart';
@@ -55,7 +56,7 @@ class _StageDetailsScreenState extends State<StageDetailsScreen> {
           appBar: AppBar(
             title: Text('stages'.tr()),
             actions: [
-              if (state.canAddExpense)
+              if (state.canAddExpense && !state.isLocked)
                 IconButton(
                   tooltip: 'add_expense'.tr(),
                   onPressed: () => RouterHandler.navigate(
@@ -66,7 +67,7 @@ class _StageDetailsScreenState extends State<StageDetailsScreen> {
                   ),
                   icon: const Icon(Icons.payments_outlined),
                 ),
-              if (state.canEdit)
+              if (state.canEdit && !state.isLocked)
                 IconButton(
                   tooltip: 'add_task'.tr(),
                   onPressed: () => _openCreate(context),
@@ -79,6 +80,10 @@ class _StageDetailsScreenState extends State<StageDetailsScreen> {
               : ListView(
                   padding: context.responsivePadding.copyWith(bottom: 32),
                   children: [
+                    if (state.isLocked) ...[
+                      ClosedBanner(closedAt: state.stage?.closedAt),
+                      SizedBox(height: 14.height),
+                    ],
                     _ProgressHeader(state: state),
                     SizedBox(height: 16.height),
                     if (context.isTablet)
@@ -115,7 +120,7 @@ class _StageDetailsScreenState extends State<StageDetailsScreen> {
                       ),
                     AppSectionTitle('notes'.tr()),
                     FollowUpNotesList(notes: state.notes),
-                    if (state.canAddNotes) ...[
+                    if (state.canAddNotes && !state.isLocked) ...[
                       SizedBox(height: 12.height),
                       AppTextField(
                         controller: _noteController,
@@ -131,6 +136,13 @@ class _StageDetailsScreenState extends State<StageDetailsScreen> {
                         ),
                       ),
                     ],
+                    if (_showCloseToggle(state)) ...[
+                      SizedBox(height: 22.height),
+                      CloseToggleButton(
+                        isClosed: state.isStageClosed,
+                        onPressed: () => _toggleStage(context, state),
+                      ),
+                    ],
                   ],
                 ),
         );
@@ -138,43 +150,83 @@ class _StageDetailsScreenState extends State<StageDetailsScreen> {
     );
   }
 
+  /// Hidden while the stage is only locked by a closed property: the property
+  /// has to reopen first.
+  bool _showCloseToggle(StageDetailsState state) {
+    if (state.stage == null) return false;
+    if (state.isStageClosed) return state.canReopen;
+    return state.canCloseStage && !state.isLocked;
+  }
+
+  Future<void> _toggleStage(BuildContext context, StageDetailsState state) async {
+    final bloc = StageDetailsBloc.get(context);
+    final closed = state.isStageClosed;
+    final ok = await confirmCloseAction(
+      context,
+      messageKey: closed ? 'confirm_reopen' : 'confirm_close_stage',
+      name: state.stage!.name,
+    );
+    if (!ok) return;
+    bloc.add(StageCloseToggled(close: !closed));
+  }
+
   void _openCreate(BuildContext context) {
     final bloc = StageDetailsBloc.get(context);
-    final controller = TextEditingController(text: bloc.state.draftTitle);
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      builder: (ctx) {
-        return Padding(
-          padding: EdgeInsets.fromLTRB(
-            24,
-            8,
-            24,
-            24 + MediaQuery.viewInsetsOf(ctx).bottom,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              AppTextField(
-                controller: controller,
-                label: 'add_task'.tr(),
-              ),
-              SizedBox(height: 16.height),
-              AppButton(
-                label: 'save'.tr(),
-                onPressed: () {
-                  bloc.add(StageTaskTitleChanged(controller.text));
-                  bloc.add(const StageTaskCreated());
-                  Navigator.pop(ctx);
-                },
-              ),
-            ],
-          ),
-        );
-      },
-    ).whenComplete(controller.dispose);
+      builder: (_) => _CreateTaskSheet(bloc: bloc),
+    );
+  }
+}
+
+/// The sheet owns its controller. Disposing it from the caller's
+/// `whenComplete` fires while the sheet is still animating out, and the field
+/// rebuilds against a dead controller.
+class _CreateTaskSheet extends StatefulWidget {
+  const _CreateTaskSheet({required this.bloc});
+  final StageDetailsBloc bloc;
+
+  @override
+  State<_CreateTaskSheet> createState() => _CreateTaskSheetState();
+}
+
+class _CreateTaskSheetState extends State<_CreateTaskSheet> {
+  late final TextEditingController _controller =
+      TextEditingController(text: widget.bloc.state.draftTitle);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _save() {
+    widget.bloc.add(StageTaskTitleChanged(_controller.text));
+    widget.bloc.add(const StageTaskCreated());
+    Navigator.pop(context);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      padding: EdgeInsets.fromLTRB(
+        24,
+        8,
+        24,
+        24 + MediaQuery.viewInsetsOf(context).bottom,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          AppTextField(controller: _controller, label: 'add_task'.tr()),
+          SizedBox(height: 16.height),
+          AppButton(label: 'save'.tr(), onPressed: _save),
+        ],
+      ),
+    );
   }
 }
 
@@ -412,7 +464,7 @@ class _StatusChip extends StatelessWidget {
             label,
             style: TextStyle(
               color: selected
-                  ? (color == AppColors.gold ? AppColors.primaryDeep : Colors.white)
+                  ? (color == AppColors.tape ? AppColors.ink : Colors.white)
                   : AppColors.titleText(context),
               fontWeight: FontWeight.w800,
               fontSize: 12,
@@ -426,8 +478,8 @@ class _StatusChip extends StatelessWidget {
 
 Color _statusColor(String status) {
   return switch (status) {
-    'in_progress' => AppColors.gold,
+    'in_progress' => AppColors.primary,
     'done' => AppColors.success,
-    _ => AppColors.info,
+    _ => AppColors.muted,
   };
 }

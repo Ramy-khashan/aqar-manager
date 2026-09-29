@@ -52,12 +52,12 @@ class _FollowUpTabState extends State<FollowUpTab> {
             children: [
               if (state.isReadOnly)
                 Card(
-                  color: AppColors.gold.withValues(alpha: 0.12),
+                  color: AppColors.primary.withValues(alpha: 0.12),
                   child: Padding(
                     padding: const EdgeInsets.all(12),
                     child: Row(
                       children: [
-                        const Icon(Icons.visibility_outlined, color: AppColors.gold),
+                        const Icon(Icons.visibility_outlined, color: AppColors.primary),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
@@ -126,7 +126,7 @@ class _FollowUpTabState extends State<FollowUpTab> {
                         ? IconButton(
                             icon: Icon(
                               Icons.sticky_note_2_outlined,
-                              color: state.noteStageId == s.id ? AppColors.gold : null,
+                              color: state.noteStageId == s.id ? AppColors.primary : null,
                             ),
                             onPressed: () => PropertyDetailsBloc.get(context).add(
                               PropertyNoteTargetChanged(stageId: s.id),
@@ -147,7 +147,7 @@ class _FollowUpTabState extends State<FollowUpTab> {
                   final label = key.tr();
                   return ListTile(
                     dense: true,
-                    leading: const Icon(Icons.timeline, color: AppColors.gold),
+                    leading: const Icon(Icons.timeline, color: AppColors.primary),
                     title: Text(label == key ? a.action : label),
                     subtitle: Text(a.authorName ?? ''),
                     trailing: Text(
@@ -272,7 +272,7 @@ class FollowUpNotesList extends StatelessWidget {
               child: ListTile(
                 leading: const CircleAvatar(
                   backgroundColor: Color(0x33D4AF37),
-                  child: Icon(Icons.notes, color: AppColors.gold),
+                  child: Icon(Icons.notes, color: AppColors.primary),
                 ),
                 title: Text(n.body),
                 subtitle: Text(
@@ -300,7 +300,7 @@ class _PurchaseTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Card(
-      color: selected ? AppColors.gold.withValues(alpha: 0.12) : null,
+      color: selected ? AppColors.primary.withValues(alpha: 0.12) : null,
       child: ListTile(
         leading: expense.receiptImageUrl == null
             ? const Icon(Icons.receipt_long)

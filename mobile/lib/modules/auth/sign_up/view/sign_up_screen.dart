@@ -4,7 +4,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../config/router/app_router_keys.dart';
 import '../../../../core/components/app_widgets.dart';
-import '../../../../core/utils/constants/app_colors.dart';
 import '../../../../core/utils/constants/app_enums.dart';
 import '../../../../core/utils/functions/common_fun.dart';
 import '../../../../core/utils/functions/responsive.dart';
@@ -20,8 +19,12 @@ class SignUpScreen extends StatelessWidget {
     return BlocConsumer<SignUpBloc, SignUpState>(
       listener: (context, state) {
         if (state.status == RequestStatus.failed) {
-          if (state.errorMsg == 'signup_created_login') {
-            AppToast('signup_created_login'.tr(), state: ToastStates.info);
+          if (state.errorMsg == 'signup_confirm_email' ||
+              state.errorMsg == 'signup_created_login') {
+            AppToast(
+              (state.errorMsg ?? 'signup_confirm_email').tr(),
+              state: ToastStates.info,
+            );
             RouterHandler.navigate(
               context,
               AppRouterKeys.signIn,
@@ -53,7 +56,7 @@ class SignUpScreen extends StatelessWidget {
             ),
             child: Text(
               'already_have_account'.tr(),
-              style: const TextStyle(color: AppColors.gold),
+              style: const TextStyle(color: Colors.white),
             ),
           ),
           child: Form(

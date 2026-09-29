@@ -6,9 +6,9 @@ mixin PropertyDetailsMediaMixin
     PropertyPhotoPicked event,
     Emitter<PropertyDetailsState> emit,
   ) async {
-    if (!sl<SessionService>().canEdit) return;
     final property = state.property;
     if (property == null) return;
+    if (!sl<SessionService>().canEditProperty(property.id)) return;
     final picked = await ImagePicker().pickImage(
       source: ImageSource.gallery,
       imageQuality: 70,

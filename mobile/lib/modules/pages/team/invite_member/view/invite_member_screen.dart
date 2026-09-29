@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../../core/components/app_widgets.dart';
+import '../../../../../core/model/app_models.dart';
 import '../../../../../core/utils/constants/app_colors.dart';
 import '../../../../../core/utils/constants/app_enums.dart';
 import '../../../../../core/utils/functions/common_fun.dart';
@@ -28,7 +29,7 @@ class InviteMemberScreen extends StatelessWidget {
           AppToast('invite_sent'.tr(), state: ToastStates.success);
           final token = state.inviteToken;
           if (token != null && token.isNotEmpty) {
-            _shareInvite(context, token, state.role);
+            _shareInvite(context, token, state.level);
           } else {
             RouterHandler.pop(context);
           }
@@ -49,60 +50,57 @@ class InviteMemberScreen extends StatelessWidget {
                   validator: Validators.email,
                 ),
                 const SizedBox(height: 16),
-                AppDropdown<String>(
-                  title: 'role'.tr(),
-                  value: state.role,
-                  items: ['SUPERVISOR', 'SPECIALIST', 'PROPERTY_OWNER']
-                      .where(sl<SessionService>().canInviteRole)
-                      .map((r) => DropdownMenuItem(value: r, child: Text('role_$r'.tr())))
+                AppDropdown<AccessLevel>(
+                  title: 'access_level'.tr(),
+                  value: state.level,
+                  items: bloc.invitableLevels
+                      .map(
+                        (l) => DropdownMenuItem(
+                          value: l,
+                          child: Text(l.labelKey.tr()),
+                        ),
+                      )
                       .toList(),
-                  onChanged: (v) => bloc.add(InviteRoleChanged(v ?? state.role)),
+                  onChanged: (v) => bloc.add(InviteLevelChanged(v ?? state.level)),
                 ),
-                if (state.role == 'PROPERTY_OWNER') ...[
-                  const SizedBox(height: 8),
+                const SizedBox(height: 6),
+                Text(
+                  '${state.level.labelKey}_hint'.tr(),
+                  style: TextStyle(color: AppColors.mutedText(context), fontSize: 13),
+                ),
+                const SizedBox(height: 16),
+                // Free text. Add "handover engineer" without touching the schema.
+                AppTextField(
+                  controller: bloc.jobTitleController,
+                  label: 'job_title_hint'.tr(),
+                ),
+                if (state.needsProperties) ...[
+                  const SizedBox(height: 20),
+                  AppFieldTitle('invite_pick_property'.tr()),
                   Text(
-                    'role_PROPERTY_OWNER_hint'.tr(),
+                    'invite_pick_property_hint'.tr(),
+                    style: TextStyle(color: AppColors.mutedText(context), fontSize: 13),
+                  ),
+                  const SizedBox(height: 8),
+                  ...state.properties.map(
+                    (p) => _PropertyCheck(
+                      name: p.name,
+                      selected: state.selected.contains(p.id),
+                      onTap: () => bloc.add(InvitePropertyToggled(p.id)),
+                    ),
+                  ),
+                  if (state.properties.isEmpty)
+                    Text(
+                      'empty_properties'.tr(),
+                      style: TextStyle(color: AppColors.mutedText(context)),
+                    ),
+                ] else ...[
+                  const SizedBox(height: 16),
+                  Text(
+                    'invite_scope_all_hint'.tr(),
                     style: TextStyle(color: AppColors.mutedText(context), fontSize: 13),
                   ),
                 ],
-                const SizedBox(height: 16),
-                AppFieldTitle('invite_scope'.tr()),
-                _ScopeCard(
-                  selected: state.scopeAll,
-                  title: 'invite_scope_all'.tr(),
-                  subtitle: 'invite_scope_all_hint'.tr(),
-                  onTap: () => bloc.add(const InviteScopeChanged(allProperties: true)),
-                ),
-                const SizedBox(height: 8),
-                _ScopeCard(
-                  selected: !state.scopeAll,
-                  title: 'invite_scope_one'.tr(),
-                  subtitle: 'invite_scope_one_hint'.tr(),
-                  onTap: () => bloc.add(const InviteScopeChanged(allProperties: false)),
-                ),
-                if (!state.scopeAll) ...[
-                  const SizedBox(height: 8),
-                  AppDropdown<String>(
-                    title: 'invite_pick_property'.tr(),
-                    value: state.propertyId,
-                    items: state.properties
-                        .map(
-                          (p) => DropdownMenuItem(value: p.id, child: Text(p.name)),
-                        )
-                        .toList(),
-                    onChanged: (v) => bloc.add(InvitePropertyChanged(v)),
-                    validator: (v) =>
-                        state.scopeAll || (v != null && v.toString().isNotEmpty)
-                            ? null
-                            : 'validation_required'.tr(),
-                  ),
-                ],
-                const SizedBox(height: 12),
-                if (state.role != 'PROPERTY_OWNER')
-                  AppTextField(
-                    controller: bloc.specialtyController,
-                    label: 'specialty'.tr(),
-                  ),
                 const SizedBox(height: 24),
                 AppButton(
                   label: 'save'.tr(),
@@ -117,12 +115,16 @@ class InviteMemberScreen extends StatelessWidget {
     );
   }
 
-  Future<void> _shareInvite(BuildContext context, String token, String role) async {
+  Future<void> _shareInvite(
+    BuildContext context,
+    String token,
+    AccessLevel level,
+  ) async {
     final org = sl<SessionService>().organization?.name ?? 'Aqar Manager';
     final text = 'invite_share_text'.tr(
       namedArgs: {
         'org': org,
-        'role': 'role_$role'.tr(),
+        'role': level.labelKey.tr(),
         'token': token,
       },
     );
@@ -163,31 +165,45 @@ class InviteMemberScreen extends StatelessWidget {
   }
 }
 
-class _ScopeCard extends StatelessWidget {
-  const _ScopeCard({
+class _PropertyCheck extends StatelessWidget {
+  const _PropertyCheck({
+    required this.name,
     required this.selected,
-    required this.title,
-    required this.subtitle,
     required this.onTap,
   });
 
+  final String name;
   final bool selected;
-  final String title;
-  final String subtitle;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      color: selected ? AppColors.gold.withValues(alpha: 0.16) : null,
-      child: ListTile(
-        onTap: onTap,
-        leading: Icon(
-          selected ? Icons.check_circle : Icons.circle_outlined,
-          color: AppColors.gold,
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(10),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Row(
+          children: [
+            Icon(
+              selected ? Icons.check_box : Icons.check_box_outline_blank,
+              color: selected
+                  ? AppColors.accent(context)
+                  : AppColors.mutedText(context),
+              size: 22,
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                name,
+                style: TextStyle(
+                  color: AppColors.titleText(context),
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                ),
+              ),
+            ),
+          ],
         ),
-        title: Text(title),
-        subtitle: Text(subtitle),
       ),
     );
   }

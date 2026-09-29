@@ -5,9 +5,14 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../../config/router/app_router_keys.dart';
+import '../../../../../core/components/app_surfaces.dart';
 import '../../../../../core/components/app_widgets.dart';
+import '../../../../../core/components/building_progress.dart';
+import '../../../../../core/components/close_controls.dart';
+import '../../../../../core/repository/apis/close_apis.dart';
 import '../../../../../core/utils/constants/app_colors.dart';
 import '../../../../../core/utils/constants/app_enums.dart';
+import '../../../../../core/utils/functions/common_fun.dart';
 import '../../../../../core/utils/functions/router_handler.dart';
 import '../../follow_up/view/follow_up_tab.dart';
 import '../controller/property_details_bloc.dart';
@@ -42,7 +47,7 @@ class PropertyDetailsScreen extends StatelessWidget {
                 ],
               ),
             ),
-            floatingActionButton: state.canEdit
+            floatingActionButton: state.canEdit && !state.isLocked
                 ? FloatingActionButton(
                     onPressed: () => RouterHandler.navigate(
                       context,
@@ -58,7 +63,7 @@ class PropertyDetailsScreen extends StatelessWidget {
                 _StagesTab(propertyId: id),
                 _ExpensesTab(),
                 _MembersTab(),
-                _PhotosTab(canEdit: state.canEdit),
+                _PhotosTab(canEdit: state.canEdit && !state.isLocked),
               ],
             ),
           ),
@@ -74,31 +79,109 @@ class _StagesTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final stages = context.watch<PropertyDetailsBloc>().state.property?.stages ?? [];
+    final state = context.watch<PropertyDetailsBloc>().state;
+    final property = state.property;
+    final stages = property?.stages ?? [];
     if (stages.isEmpty) return const AppEmpty();
-    return ListView.builder(
-      padding: const EdgeInsets.all(16),
-      itemCount: stages.length,
-      itemBuilder: (context, i) {
-        final s = stages[i];
-        final nameKey = 'stage_${s.name}';
-        final title = nameKey.tr();
-        return FadeSlide(
-          index: i,
-          child: Card(
-            child: ListTile(
-              title: Text(title == nameKey ? s.name : title),
-              subtitle: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const SizedBox(height: 8),
-                  LinearProgressIndicator(
-                    value: (s.completionPercentage / 100).clamp(0, 1).toDouble(),
-                    color: AppColors.budgetColor(s.budgetStatus),
+
+    final floors = stages
+        .map((s) => BuildingFloor(
+              label: _stageName(s.name),
+              state: floorStateFor(status: s.status, deadline: s.deadline),
+            ))
+        .toList();
+    final planned = stages.fold<num>(0, (sum, s) => sum + (s.budgetMax ?? 0));
+    final spent = stages.fold<num>(0, (sum, s) => sum + s.actualExpense);
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+      children: [
+        if (state.isLocked) ...[
+          ClosedBanner(closedAt: property!.closedAt),
+          const SizedBox(height: 14),
+        ],
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(18),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                BuildingProgress(
+                  floors: floors,
+                  width: 110,
+                  height: 190,
+                  showLabels: true,
+                ),
+                const SizedBox(width: 18),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        '${(property!.completionPercentage).round()}%',
+                        style: TextStyle(
+                          color: AppColors.titleText(context),
+                          fontWeight: FontWeight.w700,
+                          fontSize: 34,
+                          height: 1,
+                        ),
+                      ),
+                      Text(
+                        'completion'.tr(),
+                        style: TextStyle(color: AppColors.mutedText(context)),
+                      ),
+                      if (planned > 0) ...[
+                        const SizedBox(height: 16),
+                        Text(
+                          'budget_sentence'.tr(args: [
+                            shortMoney(spent),
+                            shortMoney(planned),
+                            shortMoney(planned - spent),
+                          ]),
+                          style: TextStyle(
+                            color: AppColors.titleText(context),
+                            fontWeight: FontWeight.w700,
+                            height: 1.5,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        AppProgressBar(
+                          value: spent / planned,
+                          color: spent > planned
+                              ? AppColors.danger(context)
+                              : AppColors.accent(context),
+                        ),
+                      ],
+                    ],
                   ),
-                  const SizedBox(height: 6),
-                  Text('${s.budgetMin ?? 0} - ${s.budgetMax ?? 0}'),
-                ],
+                ),
+              ],
+            ),
+          ),
+        ).animate().fadeIn(),
+        SectionHeading('stages'.tr()),
+        ...stages.asMap().entries.map((entry) {
+          final i = entry.key;
+          final s = entry.value;
+          final floor = floorStateFor(status: s.status, deadline: s.deadline);
+          return FadeSlide(
+            index: i,
+            child: TimelineEntry(
+              title: _stageName(s.name),
+              state: floor,
+              isLast: i == stages.length - 1,
+              tag: _stageTag(floor, s.deadline),
+              detail: (s.budgetMax ?? 0) > 0
+                  ? 'spent_of'.tr(args: [
+                      shortMoney(s.actualExpense),
+                      shortMoney(s.budgetMax!),
+                    ])
+                  : null,
+              trailing: Icon(
+                Icons.arrow_forward_ios_rounded,
+                size: 20,
+                color: AppColors.mutedText(context),
               ),
               onTap: () => RouterHandler.navigate(
                 context,
@@ -107,10 +190,60 @@ class _StagesTab extends StatelessWidget {
                 queryParameters: {'propertyId': propertyId},
               ),
             ),
+          );
+        }),
+        if (state.isLocked ? state.canReopen : state.canCloseProperty) ...[
+          const SizedBox(height: 22),
+          CloseToggleButton(
+            isClosed: state.isLocked,
+            onPressed: () => _toggleProperty(context, state),
           ),
-        );
-      },
+        ],
+      ],
     );
+  }
+
+  Future<void> _toggleProperty(
+    BuildContext context,
+    PropertyDetailsState state,
+  ) async {
+    final property = state.property!;
+    final bloc = PropertyDetailsBloc.get(context);
+    final ok = await confirmCloseAction(
+      context,
+      messageKey: state.isLocked ? 'confirm_reopen' : 'confirm_close_property',
+      name: property.name,
+    );
+    if (!ok) return;
+    bloc.add(
+      PropertyCloseToggled(
+        kind: CloseApis.property,
+        id: property.id,
+        close: !state.isLocked,
+      ),
+    );
+  }
+
+  static String _stageName(String raw) {
+    final key = 'stage_$raw';
+    final translated = key.tr();
+    return translated == key ? raw : translated;
+  }
+
+  static String _stageTag(FloorState state, DateTime? deadline) {
+    switch (state) {
+      case FloorState.done:
+        return 'stage_done'.tr();
+      case FloorState.late:
+        final days = DateTime.now().difference(deadline!).inDays;
+        return 'stage_late_by'.tr(args: ['$days']);
+      case FloorState.progress:
+        if (deadline == null) return 'stage_running'.tr();
+        final days = deadline.difference(DateTime.now()).inDays;
+        return 'stage_days_left'.tr(args: ['$days']);
+      case FloorState.todo:
+        return 'stage_not_started'.tr();
+    }
   }
 }
 
@@ -120,18 +253,22 @@ class _ExpensesTab extends StatelessWidget {
     final expenses = context.watch<PropertyDetailsBloc>().state.expenses;
     if (expenses.isEmpty) return const AppEmpty();
     return ListView.builder(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
       itemCount: expenses.length,
       itemBuilder: (context, i) {
         final e = expenses[i];
         return FadeSlide(
           index: i,
-          child: Card(
-            child: ListTile(
-              leading: const Icon(Icons.receipt_long),
-              title: Text(e.title),
-              subtitle: Text('${e.amount} ${e.currency}'),
-              trailing: Text(e.date.toIso8601String().split('T').first),
+          child: FeedRow(
+            author: e.title,
+            text: e.title,
+            meta: shortDate(context, e.date),
+            trailing: Text(
+              '${shortMoney(e.amount)} ${e.currency}',
+              style: TextStyle(
+                color: AppColors.titleText(context),
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
         );
@@ -151,9 +288,21 @@ class _MembersTab extends StatelessWidget {
       itemBuilder: (context, i) {
         final m = members[i];
         return ListTile(
-          leading: const CircleAvatar(child: Icon(Icons.person_outline)),
-          title: Text(m.fullName ?? m.email ?? m.userId),
-          subtitle: Text('role_${m.role}'.tr()),
+          contentPadding: EdgeInsets.zero,
+          leading: AppAvatar(name: m.displayName),
+          title: Text(
+            m.displayName,
+            style: TextStyle(
+              fontWeight: FontWeight.w700,
+              color: AppColors.titleText(context),
+            ),
+          ),
+          subtitle: Text(
+            [
+              if (m.level != null) m.level!.labelKey.tr(),
+              if (m.jobTitle?.isNotEmpty == true) m.jobTitle!,
+            ].join(' • '),
+          ),
         ).animate().fadeIn();
       },
     );

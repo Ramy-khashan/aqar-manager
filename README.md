@@ -4,7 +4,8 @@
 
 **مصدر الحقيقة:** الموبايل يتكلم مع Supabase مباشرة (Auth + Postgres RLS + RPCs + Storage).
 
-دليل العميل: [`docs/CLIENT_GUIDE.md`](docs/CLIENT_GUIDE.md)
+- دليل العميل: [`docs/CLIENT_GUIDE.md`](docs/CLIENT_GUIDE.md)
+- توثيق الباك إند (الجداول، الصلاحيات، الإشعارات): [`docs/BACKEND.md`](docs/BACKEND.md)
 
 ## المتطلبات
 

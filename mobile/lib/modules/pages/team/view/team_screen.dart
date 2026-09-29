@@ -4,8 +4,8 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../config/router/app_router_keys.dart';
+import '../../../../core/components/app_surfaces.dart';
 import '../../../../core/components/app_widgets.dart';
-import '../../../../core/utils/constants/app_colors.dart';
 import '../../../../core/utils/constants/app_enums.dart';
 import '../../../../core/utils/functions/responsive.dart';
 import '../../../../core/utils/functions/router_handler.dart';
@@ -45,26 +45,23 @@ class TeamScreen extends StatelessWidget {
               itemBuilder: (context, i) {
                 if (i == 0) {
                   return Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: Text(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: AppPageTitle(
                       'team'.tr(),
-                      style: TextStyle(
-                        color: AppColors.isDark(context) ? AppColors.gold : AppColors.primary,
-                        fontWeight: FontWeight.w800,
-                        fontSize: context.responsiveFontScale(22),
-                      ),
+                      subtitle: 'team_subtitle'.tr(),
                     ),
                   );
                 }
                 final m = state.members[i - 1];
                 return FadeSlide(
                   index: i,
-                  child: Card(
-                    child: ListTile(
-                      leading: const CircleAvatar(child: Icon(Icons.person_outline)),
-                      title: Text(m.fullName ?? m.email ?? ''),
-                      subtitle: Text('${'role_${m.role}'.tr()} • ${m.status}'),
-                    ),
+                  child: FeedRow(
+                    author: m.displayName,
+                    text: m.displayName,
+                    meta: [
+                      if (m.level != null) m.level!.labelKey.tr(),
+                      if (m.jobTitle?.isNotEmpty == true) m.jobTitle!,
+                    ].join(' • '),
                   ),
                 );
               },

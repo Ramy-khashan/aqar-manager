@@ -35,11 +35,11 @@ class _AqarAppState extends State<AqarApp> {
   Widget build(BuildContext context) {
     return BlocProvider.value(
       value: sl<AppControllerBloc>()..add(const AppControllerInit()),
-      child: BlocBuilder<AppControllerBloc, AppControllerState>(
-        buildWhen: (p, c) => p.themeMode != c.themeMode,
-        builder: (context, appState) {
-          return ScreenUtilWrapper(
-            child: MaterialApp.router(
+      child: ScreenUtilWrapper(
+        child: BlocBuilder<AppControllerBloc, AppControllerState>(
+          buildWhen: (p, c) => p.themeMode != c.themeMode,
+          builder: (context, appState) {
+            return MaterialApp.router(
               title: AppConfig.appName,
               debugShowCheckedModeBanner: false,
               theme: AppTheme.light(),
@@ -50,9 +50,9 @@ class _AqarAppState extends State<AqarApp> {
               localizationsDelegates: context.localizationDelegates,
               scaffoldMessengerKey: AqarApp.messengerKey,
               routerConfig: appRouter,
-            ),
-          );
-        },
+            );
+          },
+        ),
       ),
     );
   }

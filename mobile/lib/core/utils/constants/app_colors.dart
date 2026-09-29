@@ -1,51 +1,101 @@
 import 'package:flutter/material.dart';
 
+/// Palette mirrors the HTML reference: navy ink on a cool grey shell,
+/// one blue accent, and hazard yellow reserved for delays.
 class AppColors {
-  static const primary = Color(0xFF0A5C56);
-  static const primaryDark = Color(0xFF043E3A);
-  static const primaryDeep = Color(0xFF022825);
-  static const gold = Color(0xFFD4AF37);
-  static const secondary = gold;
-  static const success = Color(0xFF3DDC97);
-  static const warning = Color(0xFFE8B923);
-  static const error = Color(0xFFE85D4C);
-  static const info = Color(0xFF4DB6C6);
-  static const cream = Color(0xFFF3EBDA);
-  static const cardDark = Color(0xFF0E4F4A);
-  static const field = Colors.white;
-  static const ink = Color(0xFF0E2F2C);
-  static const inkMuted = Color(0xFF4F6A65);
-  static const lightCard = Color(0xFFFFFFFF);
-  static const darkField = Color(0xFF0C3834);
+  // Light
+  static const bg = Color(0xFFECEEEF);
+  static const surface = Color(0xFFFFFFFF);
+  static const ink = Color(0xFF101B2D);
+  static const muted = Color(0xFF5F6B7A);
+  static const primary = Color(0xFF1B5E9B);
+  static const onPrimary = Color(0xFFFFFFFF);
+  static const line = Color(0xFFD9DDE1);
+
+  // Dark
+  static const bgDark = Color(0xFF0C131C);
+  static const surfaceDark = Color(0xFF141E2B);
+  static const inkDark = Color(0xFFE9EEF4);
+  static const mutedDark = Color(0xFF8C9AAB);
+  static const primaryDark = Color(0xFF5AA9F0);
+  static const onPrimaryDark = Color(0xFF08131F);
+  static const lineDark = Color(0xFF233043);
+
+  // Shared
+  static const tape = Color(0xFFF5B700);
+  static const error = Color(0xFFD8352A);
+  static const errorDark = Color(0xFFFF6B5E);
+  static const success = Color(0xFF2E8B57);
+  static const successDark = Color(0xFF4CC38A);
+  static const warning = tape;
+
+  /// Kept so older call sites keep compiling; both resolve to the accent.
+  static const gold = tape;
+  static const info = primary;
 
   static bool isDark(BuildContext context) =>
       Theme.of(context).brightness == Brightness.dark;
 
-  static Color accent(BuildContext context) => isDark(context) ? gold : primary;
+  static Color accent(BuildContext context) =>
+      isDark(context) ? primaryDark : primary;
 
-  static Color mutedText(BuildContext context) =>
-      isDark(context) ? const Color(0xC4FFFFFF) : inkMuted;
+  static Color onAccent(BuildContext context) =>
+      isDark(context) ? onPrimaryDark : onPrimary;
 
   static Color titleText(BuildContext context) =>
-      isDark(context) ? Colors.white : ink;
+      isDark(context) ? inkDark : ink;
 
-  static Color fieldFill(BuildContext context) =>
-      isDark(context) ? darkField : Colors.white;
+  static Color mutedText(BuildContext context) =>
+      isDark(context) ? mutedDark : muted;
 
-  static Color fieldText(BuildContext context) =>
-      isDark(context) ? Colors.white : ink;
-
-  static Color fieldBorder(BuildContext context) =>
-      isDark(context) ? const Color(0x66D4AF37) : const Color(0x3D0A5C56);
-
-  static Color menu(BuildContext context) =>
-      isDark(context) ? const Color(0xFF114843) : Colors.white;
-
-  static Color track(BuildContext context) =>
-      isDark(context) ? Colors.white12 : const Color(0x220A5C56);
+  static Color background(BuildContext context) =>
+      isDark(context) ? bgDark : bg;
 
   static Color cardColor(BuildContext context) =>
-      isDark(context) ? cardDark : lightCard;
+      isDark(context) ? surfaceDark : surface;
+
+  static Color menu(BuildContext context) => cardColor(context);
+
+  static Color border(BuildContext context) =>
+      isDark(context) ? lineDark : line;
+
+  static Color fieldFill(BuildContext context) => background(context);
+
+  static Color fieldText(BuildContext context) => titleText(context);
+
+  static Color fieldBorder(BuildContext context) => border(context);
+
+  static Color track(BuildContext context) => border(context);
+
+  static Color danger(BuildContext context) =>
+      isDark(context) ? errorDark : error;
+
+  static Color ok(BuildContext context) =>
+      isDark(context) ? successDark : success;
+
+  /// Solid ink button background; flips to the light ink in dark mode so the
+  /// "filled" button stays the highest-contrast element on screen.
+  static Color inkFill(BuildContext context) =>
+      isDark(context) ? inkDark : ink;
+
+  static Color onInkFill(BuildContext context) =>
+      isDark(context) ? bgDark : bg;
+
+  static Color stageColor(BuildContext context, String? status) {
+    switch (status) {
+      case 'completed':
+      case 'done':
+        return ok(context);
+      case 'in_progress':
+      case 'prog':
+        return accent(context);
+      case 'late':
+      case 'overdue':
+        return danger(context);
+      default:
+        return mutedText(context);
+    }
+  }
 
   static Color budgetColor(String? status) {
     switch (status) {
@@ -56,7 +106,7 @@ class AppColors {
       case 'red':
         return error;
       default:
-        return info;
+        return primary;
     }
   }
 }
@@ -69,12 +119,12 @@ class AppGradients {
   static const auth = LinearGradient(
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
-    colors: [Color(0xFF0B5A54), Color(0xFF04332F), Color(0xFF021F1D)],
+    colors: [Color(0xFF16283E), Color(0xFF101B2D), Color(0xFF0A1220)],
   );
 
   static const splash = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFF0E6B64), Color(0xFF043E3A)],
+    colors: [Color(0xFF1B5E9B), Color(0xFF101B2D)],
   );
 }

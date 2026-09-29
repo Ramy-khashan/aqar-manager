@@ -110,7 +110,7 @@ class _SplashScreenState extends State<SplashScreen>
                           Text(
                             'AQAR MANAGER',
                             style: TextStyle(
-                              color: AppColors.gold,
+                              color: Colors.white,
                               fontWeight: FontWeight.w800,
                               letterSpacing: 2,
                               fontSize: context.responsiveFontScale(28),

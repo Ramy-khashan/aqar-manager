@@ -11,6 +11,9 @@ class StageDetailsState extends Equatable {
     this.canAddExpense = false,
     this.canMarkTaskDone = false,
     this.canAddNotes = false,
+    this.canCloseStage = false,
+    this.canReopen = false,
+    this.stage,
     this.errorMsg,
   });
 
@@ -23,12 +26,21 @@ class StageDetailsState extends Equatable {
   final bool canAddExpense;
   final bool canMarkTaskDone;
   final bool canAddNotes;
+  final bool canCloseStage;
+  final bool canReopen;
+  final StageModel? stage;
   final String? errorMsg;
 
   double get progress =>
       tasks.isEmpty ? 0 : tasks.where((t) => t.status == 'done').length / tasks.length;
 
-  bool get showFabs => canEdit || canAddExpense;
+  bool get isLocked => stage?.isLocked ?? false;
+
+  /// The stage itself is closed, so reopening it is possible. A stage locked
+  /// only by its parent has to wait for the property to reopen.
+  bool get isStageClosed => stage?.isClosed ?? false;
+
+  bool get showFabs => (canEdit || canAddExpense) && !isLocked;
 
   StageDetailsState copyWith({
     RequestStatus? status,
@@ -40,6 +52,9 @@ class StageDetailsState extends Equatable {
     bool? canAddExpense,
     bool? canMarkTaskDone,
     bool? canAddNotes,
+    bool? canCloseStage,
+    bool? canReopen,
+    StageModel? stage,
     String? errorMsg,
   }) {
     return StageDetailsState(
@@ -52,6 +67,9 @@ class StageDetailsState extends Equatable {
       canAddExpense: canAddExpense ?? this.canAddExpense,
       canMarkTaskDone: canMarkTaskDone ?? this.canMarkTaskDone,
       canAddNotes: canAddNotes ?? this.canAddNotes,
+      canCloseStage: canCloseStage ?? this.canCloseStage,
+      canReopen: canReopen ?? this.canReopen,
+      stage: stage ?? this.stage,
       errorMsg: errorMsg,
     );
   }
@@ -67,6 +85,9 @@ class StageDetailsState extends Equatable {
         canAddExpense,
         canMarkTaskDone,
         canAddNotes,
+        canCloseStage,
+        canReopen,
+        stage,
         errorMsg,
       ];
 }

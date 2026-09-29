@@ -17,6 +17,7 @@ class MaintenanceScreen extends StatelessWidget {
           padding: context.responsivePadding,
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const AppLogo(size: 96),
               SizedBox(height: 24.height),

@@ -88,7 +88,7 @@ class SyncService {
       } else if (type == 'task' && op == 'create') {
         await TaskApis.create(payload);
       } else if (type == 'task' && op == 'update') {
-        await TaskApis.updateStatus('${payload['id']}', '${payload['status']}');
+        await TaskApis.setStatus('${payload['id']}', '${payload['status']}');
       }
       await queue.delete(clientId);
     } catch (e) {

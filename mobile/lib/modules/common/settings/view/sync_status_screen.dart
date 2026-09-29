@@ -20,11 +20,11 @@ class SyncStatusScreen extends StatelessWidget {
             children: [
               Card(
                 child: ListTile(
-                  leading: const Icon(Icons.cloud_upload_outlined, color: AppColors.gold),
+                  leading: const Icon(Icons.cloud_upload_outlined, color: AppColors.primary),
                   title: Text('pending_sync'.tr()),
                   trailing: Text(
                     '${state.pendingCount}',
-                    style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.gold),
+                    style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.primary),
                   ),
                 ),
               ),

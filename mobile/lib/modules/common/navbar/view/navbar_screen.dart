@@ -137,11 +137,18 @@ class NavbarScreen extends StatelessWidget {
                 : content,
             bottomNavigationBar: context.isTablet
                 ? null
-                : NavigationBar(
-                    selectedIndex: index,
-                    destinations: destinations,
-                    onDestinationSelected: (i) =>
-                        NavbarBloc.get(context).add(NavbarTabChanged(i)),
+                : DecoratedBox(
+                    decoration: BoxDecoration(
+                      border: Border(
+                        top: BorderSide(color: AppColors.border(context)),
+                      ),
+                    ),
+                    child: NavigationBar(
+                      selectedIndex: index,
+                      destinations: destinations,
+                      onDestinationSelected: (i) =>
+                          NavbarBloc.get(context).add(NavbarTabChanged(i)),
+                    ),
                   ),
           );
         },
@@ -152,12 +159,12 @@ class NavbarScreen extends StatelessWidget {
   Widget _banner(BuildContext context, String text, Color color) {
     return Container(
       width: double.infinity,
-      color: color.withValues(alpha: 0.25),
-      padding: const EdgeInsets.all(8),
+      color: AppColors.tape,
+      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
       child: Text(
         text,
         textAlign: TextAlign.center,
-        style: TextStyle(color: AppColors.titleText(context), fontWeight: FontWeight.w700),
+        style: const TextStyle(color: AppColors.ink, fontWeight: FontWeight.w700),
       ),
     ).animate().fadeIn().slideY(begin: -0.4);
   }
@@ -181,7 +188,7 @@ class NavbarScreen extends StatelessWidget {
           children: [
             if (state.isOwner)
               ListTile(
-                leading: const Icon(Icons.apartment_outlined, color: AppColors.gold),
+                leading: Icon(Icons.apartment_outlined, color: AppColors.accent(ctx)),
                 title: Text('add_property'.tr()),
                 onTap: () {
                   Navigator.pop(ctx);
@@ -190,7 +197,7 @@ class NavbarScreen extends StatelessWidget {
               ),
             if (state.canInvite)
               ListTile(
-                leading: const Icon(Icons.person_add_alt_1, color: AppColors.gold),
+                leading: Icon(Icons.person_add_alt_1, color: AppColors.accent(ctx)),
                 title: Text('invite_member'.tr()),
                 onTap: () {
                   Navigator.pop(ctx);
@@ -220,11 +227,9 @@ class _SyncBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final syncing = sl<SyncService>().isSyncing.value;
-    final color = offline
-        ? AppColors.warning
-        : pending > 0
-            ? AppColors.gold
-            : AppColors.success;
+    final color = offline || pending > 0
+        ? AppColors.tape
+        : AppColors.ok(context);
     return IconButton(
       tooltip: offline
           ? 'offline_banner'.tr()

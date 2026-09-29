@@ -72,8 +72,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       children: [
                         CircleAvatar(
                           radius: 42,
-                          backgroundColor: AppColors.gold.withValues(alpha: 0.16),
-                          child: Icon(page.$3, color: AppColors.gold, size: 40),
+                          backgroundColor: AppColors.primary.withValues(alpha: 0.16),
+                          child: Icon(page.$3, color: AppColors.primary, size: 40),
                         ),
                         SizedBox(height: 24.height),
                         Text(

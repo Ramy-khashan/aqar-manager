@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../../../core/model/app_models.dart';
+import '../../../../../core/repository/apis/close_apis.dart';
 import '../../../../../core/repository/apis/expense_apis.dart';
 import '../../../../../core/repository/apis/follow_up_apis.dart';
 import '../../../../../core/repository/apis/property_apis.dart';
@@ -35,6 +36,7 @@ class PropertyDetailsBloc extends Bloc<PropertyDetailsEvent, PropertyDetailsStat
     on<PropertyFollowUpLoaded>(loadFollowUp);
     on<PropertyNoteTargetChanged>(_onNoteTarget);
     on<PropertyFollowUpNoteSubmitted>(addFollowUpNote);
+    on<PropertyCloseToggled>(_onCloseToggled);
     NavbarRefresh.propertyDetailsReload = _reload;
   }
 
@@ -57,6 +59,9 @@ class PropertyDetailsBloc extends Bloc<PropertyDetailsEvent, PropertyDetailsStat
         canEdit: session.canEditProperty(propertyId),
         canAddNotes: session.canAddNotesOn(propertyId),
         isReadOnly: session.isReadOnly,
+        canCloseStage: session.canCloseStageOn(propertyId),
+        canCloseProperty: session.canClosePropertyOn(propertyId),
+        canReopen: session.canReopenOn(propertyId),
       ),
     );
     final result = await PropertyApis.getById(propertyId);
@@ -81,6 +86,19 @@ class PropertyDetailsBloc extends Bloc<PropertyDetailsEvent, PropertyDetailsStat
         noteStageId: event.stageId,
         noteExpenseId: event.expenseId,
       ),
+    );
+  }
+
+  Future<void> _onCloseToggled(
+    PropertyCloseToggled event,
+    Emitter<PropertyDetailsState> emit,
+  ) async {
+    final result = event.close
+        ? await CloseApis.close(kind: event.kind, id: event.id)
+        : await CloseApis.reopen(kind: event.kind, id: event.id);
+    result.fold(
+      (err) => emit(state.copyWith(status: RequestStatus.failed, errorMsg: err)),
+      (_) => add(const PropertyDetailsLoaded()),
     );
   }
 

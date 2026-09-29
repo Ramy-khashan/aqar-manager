@@ -6,6 +6,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../config/app_controller/app_controller_bloc.dart';
 import '../../../../config/router/app_router_keys.dart';
 import '../../../../core/components/app_widgets.dart';
+import '../../../../core/model/app_models.dart';
+import '../../../../core/repository/apis/auth_apis.dart';
+import '../../navbar/controller/navbar_refresh.dart';
 import '../../../../core/utils/constants/app_colors.dart';
 import '../../../../core/utils/constants/app_enums.dart';
 import '../../../../core/utils/functions/responsive.dart';
@@ -58,10 +61,10 @@ class SettingsScreen extends StatelessWidget {
                   children: [
                     CircleAvatar(
                       radius: 28,
-                      backgroundColor: AppColors.gold.withValues(alpha: 0.2),
+                      backgroundColor: AppColors.primary.withValues(alpha: 0.2),
                       child: const Icon(
                         Icons.person,
-                        color: AppColors.gold,
+                        color: AppColors.primary,
                         size: 28,
                       ),
                     ),
@@ -87,7 +90,11 @@ class SettingsScreen extends StatelessWidget {
                           if (org != null) ...[
                             SizedBox(height: 4.height),
                             Text(
-                              '${org.name} • ${'role_${org.myRole ?? 'OWNER'}'.tr()}',
+                              [
+                                org.name,
+                                (org.level ?? AccessLevel.owner).labelKey.tr(),
+                                if (org.jobTitle?.isNotEmpty == true) org.jobTitle!,
+                              ].join(' • '),
                               style: TextStyle(
                                 color: AppColors.accent(context),
                                 fontSize: 13,
@@ -166,6 +173,24 @@ class SettingsScreen extends StatelessWidget {
                   ),
                   const Divider(height: 1),
                   ListTile(
+                    leading: const Icon(Icons.inventory_2_outlined),
+                    title: Text('archive'.tr()),
+                    trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                    onTap: () =>
+                        RouterHandler.navigate(context, AppRouterKeys.archive),
+                  ),
+                  if (session.hasMultipleOrgs) ...[
+                    const Divider(height: 1),
+                    ListTile(
+                      leading: const Icon(Icons.business_outlined),
+                      title: Text('switch_org'.tr()),
+                      subtitle: Text('my_orgs'.tr()),
+                      trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                      onTap: () => _switchOrg(context, session),
+                    ),
+                  ],
+                  const Divider(height: 1),
+                  ListTile(
                     leading: const Icon(Icons.mail_outline),
                     title: Text('accept_invite'.tr()),
                     subtitle: Text('invite_token'.tr()),
@@ -195,6 +220,17 @@ class SettingsScreen extends StatelessWidget {
         );
       },
     );
+  }
+
+  Future<void> _switchOrg(BuildContext context, SessionService session) async {
+    final picked = await _pick(
+      context,
+      title: 'switch_org'.tr(),
+      options: session.orgs.map((o) => (o.id, o.name)).toList(),
+    );
+    if (picked == null || picked == session.organization?.id) return;
+    await AuthApis.switchOrg(picked);
+    NavbarRefresh.reload();
   }
 
   String _languageLabel(String code) {

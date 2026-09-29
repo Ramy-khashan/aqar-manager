@@ -4,7 +4,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../config/router/app_router_keys.dart';
 import '../../../../core/components/app_widgets.dart';
-import '../../../../core/utils/constants/app_colors.dart';
 import '../../../../core/utils/constants/app_enums.dart';
 import '../../../../core/utils/functions/common_fun.dart';
 import '../../../../core/utils/functions/responsive.dart';
@@ -21,6 +20,8 @@ class SignInScreen extends StatelessWidget {
       listener: (context, state) {
         if (state.status == RequestStatus.failed) {
           AppToast(state.errorMsg?.tr() ?? state.errorMsg);
+        } else if (state.errorMsg == 'confirmation_resent') {
+          AppToast('confirmation_resent'.tr(), state: ToastStates.success);
         } else if (state.status == RequestStatus.success) {
           RouterHandler.navigate(
             context,
@@ -38,7 +39,7 @@ class SignInScreen extends StatelessWidget {
             onPressed: () => RouterHandler.navigate(context, AppRouterKeys.signUp),
             child: Text(
               'create_account'.tr(),
-              style: const TextStyle(color: AppColors.gold),
+              style: const TextStyle(color: Colors.white),
             ),
           ),
           child: Form(
@@ -80,6 +81,18 @@ class SignInScreen extends StatelessWidget {
                   loading: state.status == RequestStatus.loading,
                   onPressed: () => bloc.add(const SignInSubmitted()),
                 ),
+                if (state.needsConfirmation) ...[
+                  SizedBox(height: 12.height),
+                  TextButton(
+                    onPressed: state.status == RequestStatus.loading
+                        ? null
+                        : () => bloc.add(const SignInConfirmationResent()),
+                    child: Text(
+                      'resend_confirmation'.tr(),
+                      style: const TextStyle(color: Colors.white70),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),

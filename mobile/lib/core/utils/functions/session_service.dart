@@ -1,122 +1,117 @@
 import '../../model/app_models.dart';
 
-class PropertyPermission {
-  const PropertyPermission({
-    required this.propertyId,
-    this.canView = true,
-    this.canEdit = false,
-    this.canAddExpense = false,
-    this.canMarkTaskDone = false,
-    this.canInviteOthers = false,
-    this.canViewStatistics = false,
-    this.canAddNotes = false,
-  });
-
-  final String? propertyId;
-  final bool canView;
-  final bool canEdit;
-  final bool canAddExpense;
-  final bool canMarkTaskDone;
-  final bool canInviteOthers;
-  final bool canViewStatistics;
-  final bool canAddNotes;
-
-  factory PropertyPermission.fromMap(Map<String, dynamic> map) {
-    return PropertyPermission(
-      propertyId: map['property_id']?.toString() ?? map['propertyId']?.toString(),
-      canView: map['can_view'] == true,
-      canEdit: map['can_edit'] == true,
-      canAddExpense: map['can_add_expense'] == true,
-      canMarkTaskDone: map['can_mark_task_done'] == true,
-      canInviteOthers: map['can_invite_others'] == true,
-      canViewStatistics: map['can_view_statistics'] == true,
-      canAddNotes: map['can_add_notes'] == true,
-    );
-  }
-}
-
+/// What the signed-in user is allowed to do, and where.
+///
+/// Two inputs only: the access level in the selected org, and the set of
+/// properties they sit on. Owners and managers skip the property set entirely.
+///
+/// Everything here mirrors `can_do()` in the migration. The database is the
+/// authority — this exists so the UI does not offer buttons that would fail.
 class SessionService {
   UserModel? user;
+
+  /// Every org the user belongs to. A person can run more than one company.
+  List<OrganizationModel> orgs = const [];
+
+  /// The org currently being viewed.
   OrganizationModel? organization;
-  List<PropertyPermission> permissions = const [];
+
+  /// Properties this user was explicitly put on. Empty for owners/managers,
+  /// who see the whole org.
+  Set<String> assignedPropertyIds = const {};
+
   bool writesBlocked = false;
 
   bool get isLoggedIn => user != null;
 
-  String? get role => organization?.myRole;
+  AccessLevel? get level => organization?.level;
 
-  bool get isOwner =>
-      organization?.isOwner == true || organization?.ownerId == user?.id;
+  String? get orgId => organization?.id;
 
-  bool get isPropertyOwner => organization?.isPropertyOwner == true;
+  String? get jobTitle => organization?.jobTitle;
 
-  bool get isSupervisor => organization?.isSupervisor == true;
+  bool get hasOrg => organization != null;
 
-  bool get isSpecialist => organization?.isSpecialist == true;
+  bool get canCreateOrg => isLoggedIn;
 
-  bool get canCreateOrg => isLoggedIn && organization == null;
+  bool get hasMultipleOrgs => orgs.length > 1;
 
-  bool get canEditOrg => isOwner;
-
-  bool get canEdit => !isPropertyOwner && (isOwner || isSupervisor);
-
-  bool get canAddExpense =>
-      !isPropertyOwner && (isOwner || isSupervisor || isSpecialist);
-
-  bool get canMarkTaskDone =>
-      !isPropertyOwner && (isOwner || isSupervisor || isSpecialist);
-
-  bool get canInvite => isOwner || isSupervisor;
-
-  bool get canViewStatistics => isOwner || isPropertyOwner || isSupervisor;
-
-  bool get canAddNotes => isOwner || isSupervisor || isPropertyOwner;
-
-  bool get isReadOnly => isPropertyOwner;
-
-  bool get canViewTeam => isOwner || isSupervisor;
-
-  bool canInviteRole(String role) => canInvite && role != 'OWNER';
-
-  bool canEditProperty(String? propertyId) {
-    if (isOwner) return true;
-    if (isPropertyOwner) return false;
-    return _flag(propertyId, (p) => p.canEdit, canEdit);
+  void selectOrg(String id) {
+    final match = orgs.where((o) => o.id == id);
+    if (match.isNotEmpty) organization = match.first;
   }
 
-  bool canAddExpenseOn(String? propertyId) {
-    if (isOwner) return true;
-    if (isPropertyOwner) return false;
-    return _flag(propertyId, (p) => p.canAddExpense, canAddExpense);
+  // --- level shortcuts ------------------------------------------------------
+
+  bool get isOwner => level == AccessLevel.owner;
+  bool get isManager => level == AccessLevel.manager;
+  bool get isSupervisor => level == AccessLevel.supervisor;
+  bool get isAccountant => level == AccessLevel.accountant;
+  bool get isWorker => level == AccessLevel.worker;
+  bool get isClient => level == AccessLevel.client;
+
+  bool get canEditOrg => isOwner || isManager;
+  bool get canDeleteOrg => isOwner;
+  bool get canCreateProperty => (level?.seesWholeOrg ?? false) && !writesBlocked;
+  bool get canViewTeam => level?.canInvite ?? false;
+  bool get canInvite => (level?.canInvite ?? false) && !writesBlocked;
+  bool get canViewStatistics => level?.canViewStatistics ?? false;
+  bool get isReadOnly => level?.isReadOnly ?? true;
+
+  // --- per-property ---------------------------------------------------------
+
+  /// Owners and managers see everything in the org. Everyone else needs a seat.
+  bool canSee(String? propertyId) {
+    if (level == null) return false;
+    if (level!.seesWholeOrg) return true;
+    return propertyId != null && assignedPropertyIds.contains(propertyId);
   }
 
-  bool canMarkTaskDoneOn(String? propertyId) {
-    if (isOwner) return true;
-    if (isPropertyOwner) return false;
-    return _flag(propertyId, (p) => p.canMarkTaskDone, canMarkTaskDone);
+  bool _allowed(String? propertyId, bool Function(AccessLevel l) capability) {
+    if (writesBlocked) return false;
+    final l = level;
+    if (l == null || !canSee(propertyId)) return false;
+    return capability(l);
   }
 
-  bool canAddNotesOn(String? propertyId) {
-    if (isOwner) return true;
-    return _flag(propertyId, (p) => p.canAddNotes, canAddNotes);
+  bool canEditProperty(String? propertyId) =>
+      _allowed(propertyId, (l) => l.canEdit);
+
+  bool canAddExpenseOn(String? propertyId) =>
+      _allowed(propertyId, (l) => l.canAddExpense);
+
+  bool canCloseTaskOn(String? propertyId) =>
+      _allowed(propertyId, (l) => l.canCloseTask);
+
+  bool canCloseStageOn(String? propertyId) =>
+      _allowed(propertyId, (l) => l.canCloseStage);
+
+  bool canClosePropertyOn(String? propertyId) =>
+      _allowed(propertyId, (l) => l.canCloseProperty);
+
+  bool canReopenOn(String? propertyId) =>
+      _allowed(propertyId, (l) => l.canReopen);
+
+  bool canAddNotesOn(String? propertyId) =>
+      _allowed(propertyId, (l) => l.canAddNotes);
+
+  bool canViewStatisticsOn(String? propertyId) {
+    final l = level;
+    if (l == null || !canSee(propertyId)) return false;
+    return l.canViewStatistics;
   }
 
-  bool _flag(
-    String? propertyId,
-    bool Function(PropertyPermission p) pick,
-    bool fallback,
-  ) {
-    final match = permissions.where((p) => p.propertyId == propertyId).toList();
-    if (match.isNotEmpty) return pick(match.first);
-    final orgWide = permissions.where((p) => p.propertyId == null).toList();
-    if (orgWide.isNotEmpty) return pick(orgWide.first);
-    return fallback;
+  /// A worker closes only what is assigned to them.
+  bool canCloseTask(String? propertyId, String? assigneeId) {
+    if (canEditProperty(propertyId)) return true;
+    return canCloseTaskOn(propertyId) && assigneeId == user?.id;
   }
 
   void clear() {
     user = null;
+    orgs = const [];
     organization = null;
-    permissions = const [];
+    assignedPropertyIds = const {};
     writesBlocked = false;
   }
 }

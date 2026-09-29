@@ -51,8 +51,8 @@ class LanguageScreen extends StatelessWidget {
         color: Colors.white,
         borderRadius: BorderRadius.circular(28.radius),
         child: ListTile(
-          title: Text(label, style: const TextStyle(color: AppColors.primaryDeep, fontWeight: FontWeight.w700)),
-          trailing: const Icon(Icons.chevron_right, color: AppColors.gold),
+          title: Text(label, style: const TextStyle(color: AppColors.ink, fontWeight: FontWeight.w700)),
+          trailing: const Icon(Icons.chevron_right, color: AppColors.muted),
           onTap: () => LanguageBloc.get(context).add(LanguageSelected(code)),
         ),
       ),

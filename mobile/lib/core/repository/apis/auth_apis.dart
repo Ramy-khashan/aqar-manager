@@ -2,6 +2,7 @@ import 'package:dartz/dartz.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../model/app_models.dart';
+import '../../utils/constants/app_config.dart';
 import '../../utils/functions/print_state.dart';
 import '../../utils/functions/service_locator.dart';
 import '../../utils/functions/session_service.dart';
@@ -46,26 +47,21 @@ class AuthApis {
           final res = await _client.auth.signUp(
             email: email,
             password: password,
+            emailRedirectTo: AppConfig.authRedirect,
             data: {'full_name': fullName, 'phone': phone},
           );
           printState(
             'auth.signUp raw user=${res.user?.id} session=${res.session != null}',
           );
-          var user = res.user;
-          if (res.session == null && user != null) {
-            try {
-              final login = await _client.auth.signInWithPassword(
-                email: email,
-                password: password,
-              );
-              user = login.user ?? user;
-              printState('auth.signUp auto-login session=${login.session != null}');
-            } on AuthException catch (e) {
-              printState('auth.signUp auto-login failed ${e.message}');
-            }
+
+          // Confirm email is on: Auth creates the user and sends the link,
+          // but there is no session until they click it.
+          if (res.session == null) {
+            printState('auth.signUp waiting for email confirmation');
+            return const Left('signup_confirm_email');
           }
 
-          user ??= _client.auth.currentUser;
+          final user = res.user ?? _client.auth.currentUser;
           if (user == null) return const Left('error_generic');
 
           await _ensureProfile(
@@ -74,11 +70,6 @@ class AuthApis {
             email: email,
             phone: phone,
           );
-
-          if (_client.auth.currentSession == null) {
-            printState('auth.signUp account created, no session yet');
-            return const Left('signup_created_login');
-          }
 
           try {
             return Right(await loadProfile());
@@ -142,13 +133,36 @@ class AuthApis {
     }
   }
 
+  static Future<Either<String, Unit>> resendConfirmation(String email) {
+    return logApi(
+      'auth.resendConfirmation',
+      params: {'email': email},
+      () async {
+        try {
+          await _client.auth.resend(
+            type: OtpType.signup,
+            email: email,
+            emailRedirectTo: AppConfig.authRedirect,
+          );
+          return const Right(unit);
+        } on AuthException catch (e) {
+          printState('auth.resendConfirmation AuthException ${e.message}');
+          return Left(_mapAuthError(e.message));
+        }
+      },
+    );
+  }
+
   static Future<Either<String, Unit>> resetPassword(String email) {
     return logApi(
       'auth.resetPassword',
       params: {'email': email},
       () async {
         try {
-          await _client.auth.resetPasswordForEmail(email);
+          await _client.auth.resetPasswordForEmail(
+            email,
+            redirectTo: AppConfig.authRedirect,
+          );
           return const Right(unit);
         } on AuthException catch (e) {
           printState('auth.resetPassword AuthException ${e.message}');
@@ -169,7 +183,12 @@ class AuthApis {
     if (lower.contains('invalid login') || lower.contains('invalid credentials')) {
       return 'error_invalid_credentials';
     }
-    if (lower.contains('email not confirmed')) return 'error_confirm_email';
+    if (lower.contains('email not confirmed') || lower.contains('email_not_confirmed')) {
+      return 'error_confirm_email';
+    }
+    if (lower.contains('rate limit') || lower.contains('over_email_send_rate_limit')) {
+      return 'error_email_rate_limit';
+    }
     return message;
   }
 
@@ -189,40 +208,64 @@ class AuthApis {
     }
   }
 
-  static Future<OrganizationModel?> loadOrganization() async {
+  /// Loads every org the user belongs to and selects one.
+  ///
+  /// [preferredId] keeps the previously chosen org across restarts; otherwise
+  /// the oldest one wins.
+  static Future<OrganizationModel?> loadOrganization({
+    String? preferredId,
+  }) async {
     printState('API ▶ auth.loadOrganization');
+    final session = sl<SessionService>();
     try {
-      final data = await _client.rpc('my_organization');
-      if (data == null) {
-        sl<SessionService>().organization = null;
+      final data = await _client.rpc('my_orgs');
+      final orgs = (data as List? ?? const [])
+          .map((e) => OrganizationModel.fromMap(Map<String, dynamic>.from(e as Map)))
+          .toList();
+      session.orgs = orgs;
+
+      if (orgs.isEmpty) {
+        session.organization = null;
+        session.assignedPropertyIds = const {};
         printState('API ◀ auth.loadOrganization none');
         return null;
       }
-      final org = OrganizationModel.fromMap(Map<String, dynamic>.from(data as Map));
-      sl<SessionService>().organization = org;
-      await _loadPermissions();
-      printState('API ◀ auth.loadOrganization OK ${org.id} role=${org.myRole}');
+
+      final wanted = orgs.where((o) => o.id == preferredId);
+      final org = wanted.isNotEmpty ? wanted.first : orgs.first;
+      session.organization = org;
+      await _loadAssignedProperties();
+      printState(
+        'API ◀ auth.loadOrganization OK ${org.id} '
+        'level=${org.level?.wire} of ${orgs.length}',
+      );
       return org;
     } catch (e, st) {
       printState('API ✖ auth.loadOrganization $e');
       printState(st);
-      sl<SessionService>().organization = null;
+      session.organization = null;
       return null;
     }
   }
 
-  static Future<void> _loadPermissions() async {
+  /// Which properties this user sits on. Owners and managers see the whole org
+  /// and have no rows here.
+  static Future<void> _loadAssignedProperties() async {
+    final session = sl<SessionService>();
     try {
-      final uid = sl<SessionService>().user?.id ?? _client.auth.currentUser?.id;
+      final uid = session.user?.id ?? _client.auth.currentUser?.id;
       if (uid == null) return;
-      final rows = await _client.from('permissions').select().eq('user_id', uid);
-      sl<SessionService>().permissions = (rows as List)
-          .map((e) => PropertyPermission.fromMap(Map<String, dynamic>.from(e as Map)))
-          .toList();
-      printState('API ◀ auth.permissions ${sl<SessionService>().permissions.length}');
+      final rows = await _client
+          .from('property_members')
+          .select('property_id')
+          .eq('user_id', uid);
+      session.assignedPropertyIds = (rows as List)
+          .map((e) => '${(e as Map)['property_id']}')
+          .toSet();
+      printState('API ◀ auth.assigned ${session.assignedPropertyIds.length}');
     } catch (e) {
-      printState('API ✖ auth.permissions $e');
-      sl<SessionService>().permissions = const [];
+      printState('API ✖ auth.assigned $e');
+      session.assignedPropertyIds = const {};
     }
   }
 
@@ -233,12 +276,20 @@ class AuthApis {
       'auth.createOrganization',
       params: {'name': name},
       () async {
-        await _client.rpc('create_organization', params: {'p_name': name});
-        final org = await loadOrganization();
+        final id = await _client.rpc('create_org', params: {'p_name': name});
+        final org = await loadOrganization(preferredId: '$id');
         if (org == null) return const Left('error_generic');
         return Right(org);
       },
     );
+  }
+
+  /// Switches the active org without a full reload.
+  static Future<void> switchOrg(String orgId) async {
+    final session = sl<SessionService>();
+    session.selectOrg(orgId);
+    await _loadAssignedProperties();
+    printState('API ◀ auth.switchOrg $orgId');
   }
 
   static Future<void> updateProfile(Map<String, dynamic> patch) async {

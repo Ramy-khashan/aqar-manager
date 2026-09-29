@@ -62,8 +62,8 @@ class AuthScaffold extends StatelessWidget {
           'AQAR MANAGER',
           textAlign: TextAlign.center,
           style: TextStyle(
-            color: AppColors.gold,
-            fontWeight: FontWeight.w800,
+            color: Colors.white,
+            fontWeight: FontWeight.w700,
             letterSpacing: 1.6,
             fontSize: context.responsiveFontScale(28),
           ),
@@ -167,47 +167,48 @@ class AppButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final auth = AuthChrome.of(context);
+    final fill = auth ? Colors.white : AppColors.inkFill(context);
+    final onFill = auth ? AppColors.ink : AppColors.onInkFill(context);
     final child = loading
         ? SizedBox(
             height: 22,
             width: 22,
             child: CircularProgressIndicator(
               strokeWidth: 2,
-              color: AppColors.isDark(context) ? AppColors.gold : Colors.white,
+              color: outlined ? AppColors.accent(context) : onFill,
             ),
           )
         : Text(label);
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(16.radius),
+    );
+    final textStyle = TextStyle(
+      fontWeight: FontWeight.w700,
+      fontSize: context.responsiveFontScale(16),
+    );
     return SizedBox(
       width: double.infinity,
       height: 52.height,
       child: outlined
           ? OutlinedButton(
               style: OutlinedButton.styleFrom(
-                foregroundColor:
-                    AppColors.isDark(context) ? AppColors.gold : AppColors.primary,
+                foregroundColor: auth ? Colors.white : AppColors.titleText(context),
                 side: BorderSide(
-                  color: AppColors.isDark(context) ? AppColors.gold : AppColors.primary,
-                  width: 1.4,
+                  color: auth ? Colors.white54 : AppColors.border(context),
                 ),
-                textStyle: TextStyle(
-                  fontWeight: FontWeight.w800,
-                  fontSize: context.responsiveFontScale(16),
-                ),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28.radius)),
+                textStyle: textStyle,
+                shape: shape,
               ),
               onPressed: loading ? null : onPressed,
               child: child,
             )
           : FilledButton(
               style: FilledButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                foregroundColor:
-                    AppColors.isDark(context) ? AppColors.gold : Colors.white,
-                textStyle: TextStyle(
-                  fontWeight: FontWeight.w800,
-                  fontSize: context.responsiveFontScale(16),
-                ),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28.radius)),
+                backgroundColor: fill,
+                foregroundColor: onFill,
+                textStyle: textStyle,
+                shape: shape,
               ),
               onPressed: loading ? null : onPressed,
               child: child,
@@ -224,12 +225,12 @@ class AppFieldTitle extends StatelessWidget {
   Widget build(BuildContext context) {
     final auth = AuthChrome.of(context);
     return Padding(
-      padding: EdgeInsetsDirectional.only(start: 4.width, bottom: 8.height),
+      padding: EdgeInsetsDirectional.only(start: 2.width, bottom: 6.height),
       child: Text(
         text,
         style: TextStyle(
-          color: auth ? AppColors.gold : AppColors.titleText(context),
-          fontWeight: FontWeight.w800,
+          color: auth ? Colors.white : AppColors.titleText(context),
+          fontWeight: FontWeight.w700,
           fontSize: context.responsiveFontScale(14),
         ),
       ),
@@ -239,32 +240,35 @@ class AppFieldTitle extends StatelessWidget {
 
 InputDecoration appInputDecoration(BuildContext context, {String? errorText}) {
   final auth = AuthChrome.of(context);
-  final radius = BorderRadius.circular(18.radius);
+  final radius = BorderRadius.circular(14.radius);
+  final idle = auth ? const Color(0x33FFFFFF) : AppColors.border(context);
+  final focus = auth ? Colors.white : AppColors.accent(context);
+  final danger = AppColors.danger(context);
   return InputDecoration(
     filled: true,
     fillColor: auth ? Colors.white : AppColors.fieldFill(context),
     floatingLabelBehavior: FloatingLabelBehavior.never,
     errorText: errorText,
-    contentPadding: EdgeInsets.symmetric(horizontal: 18.width, vertical: 16.height),
+    contentPadding: EdgeInsets.symmetric(horizontal: 14.width, vertical: 14.height),
     border: OutlineInputBorder(
       borderRadius: radius,
-      borderSide: BorderSide(color: AppColors.fieldBorder(context)),
+      borderSide: BorderSide(color: idle),
     ),
     enabledBorder: OutlineInputBorder(
       borderRadius: radius,
-      borderSide: BorderSide(color: AppColors.fieldBorder(context)),
+      borderSide: BorderSide(color: idle),
     ),
     focusedBorder: OutlineInputBorder(
       borderRadius: radius,
-      borderSide: const BorderSide(color: AppColors.gold, width: 1.5),
+      borderSide: BorderSide(color: focus, width: 1.6),
     ),
     errorBorder: OutlineInputBorder(
       borderRadius: radius,
-      borderSide: const BorderSide(color: AppColors.error),
+      borderSide: BorderSide(color: danger),
     ),
     focusedErrorBorder: OutlineInputBorder(
       borderRadius: radius,
-      borderSide: const BorderSide(color: AppColors.error, width: 1.4),
+      borderSide: BorderSide(color: danger, width: 1.6),
     ),
   );
 }
@@ -315,19 +319,20 @@ class _AppTextFieldState extends State<AppTextField> {
       maxLines: widget.obscure ? 1 : widget.maxLines,
       style: TextStyle(
         color: auth ? AppColors.ink : AppColors.fieldText(context),
-        fontWeight: FontWeight.w600,
+        fontWeight: FontWeight.w500,
       ),
-      cursorColor: AppColors.gold,
+      cursorColor: auth ? AppColors.ink : AppColors.accent(context),
       decoration: appInputDecoration(context).copyWith(
         prefixIcon: widget.prefixIcon == null
             ? null
-            : Icon(widget.prefixIcon, color: AppColors.gold),
+            : Icon(widget.prefixIcon, color: AppColors.mutedText(context), size: 20),
         suffixIcon: widget.obscure
             ? IconButton(
                 onPressed: () => setState(() => _hidden = !_hidden),
                 icon: Icon(
                   _hidden ? Icons.visibility_outlined : Icons.visibility_off_outlined,
-                  color: AppColors.gold,
+                  color: AppColors.mutedText(context),
+                  size: 20,
                 ),
               )
             : null,
@@ -370,13 +375,13 @@ class AppPickerField extends StatelessWidget {
           color: Colors.transparent,
           child: InkWell(
             onTap: onTap,
-            borderRadius: BorderRadius.circular(18.radius),
+            borderRadius: BorderRadius.circular(14.radius),
             child: InputDecorator(
               decoration: appInputDecoration(context, errorText: errorText),
               child: Row(
                 children: [
                   Expanded(child: child),
-                  Icon(icon, color: AppColors.gold),
+                  Icon(icon, color: AppColors.mutedText(context), size: 20),
                 ],
               ),
             ),
@@ -428,7 +433,7 @@ class AppDropdown<T> extends StatelessWidget {
               showDragHandle: true,
               builder: (ctx) {
                 return SafeArea(
-                  child: Padding(
+                  child: SingleChildScrollView(
                     padding: EdgeInsets.fromLTRB(8.width, 0, 8.width, 16.height),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
@@ -436,8 +441,8 @@ class AppDropdown<T> extends StatelessWidget {
                         Text(
                           title,
                           style: TextStyle(
-                            color: AppColors.accent(ctx),
-                            fontWeight: FontWeight.w800,
+                            color: AppColors.titleText(ctx),
+                            fontWeight: FontWeight.w700,
                             fontSize: 16,
                           ),
                         ),
@@ -458,19 +463,22 @@ class AppDropdown<T> extends StatelessWidget {
                               final isSelected = item.value == value;
                               return ListTile(
                                 selected: isSelected,
-                                selectedTileColor: AppColors.gold.withValues(alpha: 0.14),
+                                selectedTileColor:
+                                    AppColors.accent(ctx).withValues(alpha: 0.10),
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(14),
                                 ),
                                 title: DefaultTextStyle.merge(
                                   style: TextStyle(
                                     color: AppColors.fieldText(ctx),
-                                    fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+                                    fontWeight:
+                                        isSelected ? FontWeight.w700 : FontWeight.w500,
                                   ),
                                   child: item.child,
                                 ),
                                 trailing: isSelected
-                                    ? const Icon(Icons.check_rounded, color: AppColors.gold)
+                                    ? Icon(Icons.check_rounded,
+                                        color: AppColors.accent(ctx))
                                     : null,
                                 onTap: () => Navigator.pop(ctx, item.value),
                               );
@@ -518,12 +526,12 @@ class AppSectionTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: EdgeInsetsDirectional.only(start: 4.width, bottom: 8.height, top: 8.height),
+      padding: EdgeInsetsDirectional.only(start: 2.width, bottom: 6.height, top: 18.height),
       child: Text(
         text,
         style: TextStyle(
-          color: AppColors.isDark(context) ? AppColors.gold : AppColors.primary,
-          fontWeight: FontWeight.w800,
+          color: AppColors.titleText(context),
+          fontWeight: FontWeight.w700,
           fontSize: context.responsiveFontScale(14),
         ),
       ),
@@ -536,7 +544,12 @@ class AppLoader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Center(child: CircularProgressIndicator(color: AppColors.gold));
+    return Center(
+      child: CircularProgressIndicator(
+        strokeWidth: 2.4,
+        color: AppColors.accent(context),
+      ),
+    );
   }
 }
 
