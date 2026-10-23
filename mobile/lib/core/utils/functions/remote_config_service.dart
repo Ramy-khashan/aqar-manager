@@ -1,6 +1,5 @@
 import 'dart:convert';
 
-import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_remote_config/firebase_remote_config.dart';
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -70,8 +69,9 @@ class RemoteConfigService {
     await rc.setConfigSettings(
       RemoteConfigSettings(
         fetchTimeout: const Duration(seconds: 8),
-        minimumFetchInterval:
-            kDebugMode ? Duration.zero : const Duration(hours: 1),
+        minimumFetchInterval: kDebugMode
+            ? Duration.zero
+            : const Duration(hours: 1),
       ),
     );
     await rc.setDefaults(_defaults);
@@ -113,8 +113,10 @@ class RemoteConfigService {
         settings.minSupportedVersion,
       ),
       latestVersion: overlayString('latest_version', settings.latestVersion),
-      forceUpdateMessage:
-          overlayLang('force_update_message', settings.forceUpdateMessage),
+      forceUpdateMessage: overlayLang(
+        'force_update_message',
+        settings.forceUpdateMessage,
+      ),
       forceUpdateLink: {
         'android': overlayString(
           'force_update_link_android',
@@ -125,13 +127,18 @@ class RemoteConfigService {
           settings.forceUpdateLink['ios'] ?? '',
         ),
       },
-      maintenanceMode: overlayBool('maintenance_mode', settings.maintenanceMode),
+      maintenanceMode: overlayBool(
+        'maintenance_mode',
+        settings.maintenanceMode,
+      ),
       maintenanceOfflineOnly: overlayBool(
         'maintenance_offline_only',
         settings.maintenanceOfflineOnly,
       ),
-      maintenanceMessage:
-          overlayLang('maintenance_message', settings.maintenanceMessage),
+      maintenanceMessage: overlayLang(
+        'maintenance_message',
+        settings.maintenanceMessage,
+      ),
       featureFlags: flags,
     );
     printState('remoteConfig overlay=firebase');
@@ -234,4 +241,3 @@ class RemoteConfigService {
     return 0;
   }
 }
-

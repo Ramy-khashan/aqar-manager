@@ -233,5 +233,10 @@
   "confirm": "Confirmer",
   "signup_confirm_email": "Compte créé. Ouvrez l'e-mail de confirmation, touchez le lien, puis revenez ici et connectez-vous.",
   "resend_confirmation": "Renvoyer l'e-mail de confirmation",
-  "confirmation_resent": "E-mail de confirmation envoyé"
+  "confirmation_resent": "E-mail de confirmation envoyé",
+  "delete_account": "Supprimer le compte",
+  "delete_account_hint": "Supprime le compte sans effacer tout de suite les données du projet.",
+  "delete_account_confirm": "Votre compte sera supprimé et vous serez déconnecté. Les données du projet restent avec l'équipe et le compte peut contacter le support pour le rétablir plus tard. Continuer ?",
+  
+  "error_account_deleted": "Ce compte est supprimé. Contactez le support pour le rétablir."
 }

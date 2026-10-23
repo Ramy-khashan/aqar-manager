@@ -11,6 +11,7 @@ import '../../../../core/repository/apis/auth_apis.dart';
 import '../../navbar/controller/navbar_refresh.dart';
 import '../../../../core/utils/constants/app_colors.dart';
 import '../../../../core/utils/constants/app_enums.dart';
+import '../../../../core/utils/functions/common_fun.dart';
 import '../../../../core/utils/functions/responsive.dart';
 import '../../../../core/utils/functions/router_handler.dart';
 import '../../../../core/utils/functions/service_locator.dart';
@@ -26,7 +27,8 @@ class SettingsScreen extends StatelessWidget {
       listenWhen: (p, c) =>
           p.pendingLocale != c.pendingLocale ||
           p.pendingTheme != c.pendingTheme ||
-          p.loggedOut != c.loggedOut,
+          p.loggedOut != c.loggedOut ||
+          p.errorMsg != c.errorMsg,
       listener: (context, state) async {
         if (state.pendingLocale != null) {
           await context.setLocale(Locale(state.pendingLocale!));
@@ -35,6 +37,9 @@ class SettingsScreen extends StatelessWidget {
           AppControllerBloc.get(
             context,
           ).add(AppControllerThemeChanged(state.pendingTheme!));
+        }
+        if (state.errorMsg != null && state.status == RequestStatus.failed) {
+          AppToast(state.errorMsg!.tr());
         }
         if (state.loggedOut && context.mounted) {
           RouterHandler.navigate(
@@ -206,13 +211,29 @@ class SettingsScreen extends StatelessWidget {
             SizedBox(height: 12.height),
             AppSectionTitle('account'.tr()),
             Card(
-              child: ListTile(
-                leading: const Icon(Icons.logout, color: AppColors.error),
-                title: Text(
-                  'logout'.tr(),
-                  style: const TextStyle(color: AppColors.error),
-                ),
-                onTap: () => bloc.add(const SettingsLoggedOut()),
+              child: Column(
+                children: [
+                  ListTile(
+                    leading: const Icon(Icons.logout, color: AppColors.error),
+                    title: Text(
+                      'logout'.tr(),
+                      style: const TextStyle(color: AppColors.error),
+                    ),
+                    onTap: () => bloc.add(const SettingsLoggedOut()),
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: const Icon(Icons.person_off_outlined, color: AppColors.error),
+                    title: Text(
+                      'delete_account'.tr(),
+                      style: const TextStyle(color: AppColors.error),
+                    ),
+                    subtitle: Text('delete_account_hint'.tr()),
+                    onTap: state.status == RequestStatus.loading
+                        ? null
+                        : () => _deleteAccount(context, bloc),
+                  ),
+                ],
               ),
             ),
             SizedBox(height: 24.height),
@@ -231,6 +252,27 @@ class SettingsScreen extends StatelessWidget {
     if (picked == null || picked == session.organization?.id) return;
     await AuthApis.switchOrg(picked);
     NavbarRefresh.reload();
+  }
+
+  Future<void> _deleteAccount(BuildContext context, SettingsBloc bloc) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('delete_account'.tr()),
+        content: Text('delete_account_confirm'.tr()),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text('cancel'.tr()),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text('delete_account'.tr()),
+          ),
+        ],
+      ),
+    );
+    if (ok == true) bloc.add(const SettingsAccountDeleted());
   }
 
   String _languageLabel(String code) {

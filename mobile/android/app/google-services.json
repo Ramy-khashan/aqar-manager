@@ -7,6 +7,25 @@
   "client": [
     {
       "client_info": {
+        "mobilesdk_app_id": "1:27354841584:android:46d484ce340d16133e5d35",
+        "android_client_info": {
+          "package_name": "com.Alexapedia.aqarmanager"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDjcnX5vAkL9JostzkHC29jz6EtX_YrnY0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
         "mobilesdk_app_id": "1:27354841584:android:d1609f4fd0bdff783e5d35",
         "android_client_info": {
           "package_name": "com.aqar.manager.aqar_manager"

@@ -6,6 +6,7 @@ class SettingsState extends Equatable {
     this.pendingTheme,
     this.pendingLocale,
     this.loggedOut = false,
+    this.errorMsg,
     this.pendingCount = 0,
     this.failedCount = 0,
   });
@@ -14,6 +15,7 @@ class SettingsState extends Equatable {
   final String? pendingTheme;
   final String? pendingLocale;
   final bool loggedOut;
+  final String? errorMsg;
   final int pendingCount;
   final int failedCount;
 
@@ -22,6 +24,7 @@ class SettingsState extends Equatable {
     String? pendingTheme,
     String? pendingLocale,
     bool? loggedOut,
+    String? errorMsg,
     int? pendingCount,
     int? failedCount,
   }) {
@@ -30,6 +33,7 @@ class SettingsState extends Equatable {
       pendingTheme: pendingTheme ?? this.pendingTheme,
       pendingLocale: pendingLocale ?? this.pendingLocale,
       loggedOut: loggedOut ?? this.loggedOut,
+      errorMsg: errorMsg,
       pendingCount: pendingCount ?? this.pendingCount,
       failedCount: failedCount ?? this.failedCount,
     );
@@ -37,5 +41,5 @@ class SettingsState extends Equatable {
 
   @override
   List<Object?> get props =>
-      [status, pendingTheme, pendingLocale, loggedOut, pendingCount, failedCount];
+      [status, pendingTheme, pendingLocale, loggedOut, errorMsg, pendingCount, failedCount];
 }

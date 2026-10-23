@@ -54,6 +54,7 @@ create table public.profiles (
   theme_mode text not null default 'system',
   fcm_token text,
   is_active boolean not null default true,
+  deleted_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -346,13 +347,21 @@ create or replace function public.my_level(p_org uuid)
 returns public.access_level language sql stable security definer set search_path = public as $$
   select level from public.org_members
   where org_id = p_org and user_id = auth.uid() and status = 'active'
+    and exists (
+      select 1 from public.profiles pr
+      where pr.id = auth.uid() and pr.is_active and pr.deleted_at is null
+    )
   limit 1;
 $$;
 
 create or replace function public.my_org_ids()
 returns setof uuid language sql stable security definer set search_path = public as $$
   select org_id from public.org_members
-  where user_id = auth.uid() and status = 'active';
+  where user_id = auth.uid() and status = 'active'
+    and exists (
+      select 1 from public.profiles pr
+      where pr.id = auth.uid() and pr.is_active and pr.deleted_at is null
+    );
 $$;
 
 -- The whole permission matrix, in one place.
@@ -382,7 +391,11 @@ begin
   join public.org_members m on m.org_id = p.org_id
   where p.id = p_property
     and m.user_id = auth.uid()
-    and m.status = 'active';
+    and m.status = 'active'
+    and exists (
+      select 1 from public.profiles pr
+      where pr.id = auth.uid() and pr.is_active and pr.deleted_at is null
+    );
 
   if v_level is null then
     return false;
@@ -1449,6 +1462,31 @@ insert into public.app_config (key, value) values
   ('maintenance_expected_end', 'null'::jsonb),
   ('feature_flags', '{"enable_whatsapp_share":true,"enable_owner_digital_approval":false,"enable_ocr_receipt":false}'::jsonb)
 on conflict (key) do nothing;
+
+-- Soft-delete the signed-in account. Rows stay so an admin can restore.
+create or replace function public.delete_my_account()
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then
+    raise exception 'NOT_AUTHENTICATED';
+  end if;
+
+  update public.profiles
+  set is_active = false,
+      deleted_at = coalesce(deleted_at, now()),
+      fcm_token = null,
+      updated_at = now()
+  where id = auth.uid();
+
+  if not found then
+    raise exception 'NOT_FOUND';
+  end if;
+
+  update public.org_members
+  set status = 'left'
+  where user_id = auth.uid() and status = 'active';
+end;
+$$;
 
 -- ---------------------------------------------------------------------------
 -- Grants

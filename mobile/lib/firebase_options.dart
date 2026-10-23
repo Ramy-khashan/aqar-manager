@@ -51,7 +51,7 @@ class DefaultFirebaseOptions {
 
   static const FirebaseOptions android = FirebaseOptions(
     apiKey: 'AIzaSyDjcnX5vAkL9JostzkHC29jz6EtX_YrnY0',
-    appId: '1:27354841584:android:d1609f4fd0bdff783e5d35',
+    appId: '1:27354841584:android:46d484ce340d16133e5d35',
     messagingSenderId: '27354841584',
     projectId: 'aqar-manager-8bbb4',
     storageBucket: 'aqar-manager-8bbb4.firebasestorage.app',

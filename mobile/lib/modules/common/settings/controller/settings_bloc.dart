@@ -22,6 +22,7 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
     on<SettingsThemeSelected>(_onTheme);
     on<SettingsLocaleSelected>(_onLocale);
     on<SettingsLoggedOut>(_onLogout);
+    on<SettingsAccountDeleted>(_onDeleteAccount);
     on<SettingsSyncRequested>(_onSync);
     on<SettingsInviteAccepted>(_onAccept);
   }
@@ -63,6 +64,25 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
     await sl<FcmService>().clearToken();
     await AuthApis.signOut();
     emit(state.copyWith(status: RequestStatus.success, loggedOut: true));
+  }
+
+  Future<void> _onDeleteAccount(
+    SettingsAccountDeleted event,
+    Emitter<SettingsState> emit,
+  ) async {
+    printState('ACTION settings.deleteAccount');
+    emit(state.copyWith(status: RequestStatus.loading, errorMsg: null));
+    final result = await AuthApis.deleteAccount();
+    await result.fold(
+      (err) async =>
+          emit(state.copyWith(status: RequestStatus.failed, errorMsg: err)),
+      (_) async {
+        await sl<NotificationService>().unsubscribe();
+        await sl<FcmService>().clearToken();
+        await AuthApis.signOut();
+        emit(state.copyWith(status: RequestStatus.success, loggedOut: true));
+      },
+    );
   }
 
   Future<void> _onSync(SettingsSyncRequested event, Emitter<SettingsState> emit) async {

@@ -69,19 +69,30 @@ class SplashBloc extends Bloc<SplashEvent, SplashState> {
     final session = sl<SupabaseClient>().auth.currentSession;
     var hasOrg = false;
     if (session != null && !forceUpdate && !maintenance) {
-      await AuthApis.loadProfile();
-      final org = await AuthApis.loadOrganization();
-      hasOrg = org != null;
-      await NotificationApis.checkDeadlines();
-      await sl<NotificationService>().subscribe();
-      await sl<FcmService>().syncToken();
-      await sl<SyncService>().start();
+      try {
+        final profile = await AuthApis.loadProfile();
+        if (!profile.isActive) {
+          await sl<NotificationService>().unsubscribe();
+          await sl<FcmService>().clearToken();
+          await AuthApis.signOut();
+        } else {
+          final org = await AuthApis.loadOrganization();
+          hasOrg = org != null;
+          await NotificationApis.checkDeadlines();
+          await sl<NotificationService>().subscribe();
+          await sl<FcmService>().syncToken();
+          await sl<SyncService>().start();
+        }
+      } catch (e, st) {
+        debugPrint('splash session init failed $e');
+        debugPrint('$st');
+      }
     }
     emit(
       state.copyWith(
         isDoneSplash: true,
         isOnboarded: onboarded,
-        isLoggedIn: session != null,
+        isLoggedIn: sl<SupabaseClient>().auth.currentSession != null,
         hasOrg: hasOrg,
         forceUpdate: forceUpdate,
         maintenance: maintenance,

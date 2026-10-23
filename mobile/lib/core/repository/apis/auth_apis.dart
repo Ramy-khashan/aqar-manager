@@ -24,7 +24,12 @@ class AuthApis {
             password: password,
           );
           if (res.user == null) return const Left('error_generic');
-          return Right(await loadProfile());
+          final profile = await loadProfile();
+          if (!profile.isActive) {
+            await signOut();
+            return const Left('error_account_deleted');
+          }
+          return Right(profile);
         } on AuthException catch (e) {
           printState('auth.signIn AuthException ${e.message}');
           return Left(_mapAuthError(e.message));
@@ -194,17 +199,53 @@ class AuthApis {
 
   static Future<UserModel> loadProfile() async {
     printState('API ▶ auth.loadProfile');
-    final uid = _client.auth.currentUser!.id;
+    final authUser = _client.auth.currentUser;
+    if (authUser == null) {
+      throw StateError('loadProfile called with no session');
+    }
+
+    Future<UserModel?> read() async {
+      final row = await _client.from('profiles').select().eq('id', authUser.id).maybeSingle();
+      if (row == null) return null;
+      return UserModel.fromMap(Map<String, dynamic>.from(row));
+    }
+
     try {
-      final row = await _client.from('profiles').select().eq('id', uid).single();
-      final user = UserModel.fromMap(Map<String, dynamic>.from(row));
+      var user = await read();
+      if (user == null) {
+        printState('auth.loadProfile missing row, creating');
+        await _ensureProfile(
+          user: authUser,
+          fullName: '${authUser.userMetadata?['full_name'] ?? ''}',
+          email: authUser.email ?? '',
+          phone: authUser.userMetadata?['phone']?.toString(),
+        );
+        user = await read();
+      }
+      if (user != null && !user.isActive) {
+        sl<SessionService>().user = user;
+        printState('API ◀ auth.loadProfile inactive ${user.id}');
+        return user;
+      }
+      user ??= UserModel(
+        id: authUser.id,
+        fullName: '${authUser.userMetadata?['full_name'] ?? ''}',
+        email: authUser.email ?? '',
+        phone: authUser.userMetadata?['phone']?.toString(),
+      );
       sl<SessionService>().user = user;
       printState('API ◀ auth.loadProfile OK ${user.id}');
       return user;
     } catch (e, st) {
       printState('API ✖ auth.loadProfile $e');
       printState(st);
-      rethrow;
+      final fallback = UserModel(
+        id: authUser.id,
+        fullName: '${authUser.userMetadata?['full_name'] ?? ''}',
+        email: authUser.email ?? '',
+      );
+      sl<SessionService>().user = fallback;
+      return fallback;
     }
   }
 
@@ -303,6 +344,13 @@ class AuthApis {
       printState('API ✖ auth.updateProfile $e');
       printState(st);
     }
+  }
+
+  static Future<Either<String, Unit>> deleteAccount() {
+    return logApi('auth.deleteAccount', () async {
+      await _client.rpc('delete_my_account');
+      return const Right(unit);
+    });
   }
 
   static Future<void> signOut() async {

@@ -1,4 +1,4 @@
-package com.aqar.manager.aqar_manager
+package com.Alexapedia.aqarmanager
 
 import io.flutter.embedding.android.FlutterActivity
 

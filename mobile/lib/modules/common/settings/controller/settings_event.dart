@@ -28,6 +28,10 @@ class SettingsLoggedOut extends SettingsEvent {
   const SettingsLoggedOut();
 }
 
+class SettingsAccountDeleted extends SettingsEvent {
+  const SettingsAccountDeleted();
+}
+
 class SettingsSyncRequested extends SettingsEvent {
   const SettingsSyncRequested();
 }

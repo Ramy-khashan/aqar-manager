@@ -8,6 +8,7 @@ class UserModel {
     this.preferredLang = 'ar',
     this.themeMode = 'system',
     this.fcmToken,
+    this.isActive = true,
   });
 
   final String id;
@@ -18,6 +19,7 @@ class UserModel {
   final String preferredLang;
   final String themeMode;
   final String? fcmToken;
+  final bool isActive;
 
   factory UserModel.fromMap(Map<String, dynamic> map) {
     return UserModel(
@@ -29,6 +31,7 @@ class UserModel {
       preferredLang: '${map['preferred_lang'] ?? map['preferredLang'] ?? 'ar'}',
       themeMode: '${map['theme_mode'] ?? map['themeMode'] ?? 'system'}',
       fcmToken: map['fcm_token']?.toString(),
+      isActive: map['is_active'] != false && map['deleted_at'] == null,
     );
   }
 }

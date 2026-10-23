@@ -233,5 +233,9 @@
   "confirm": "Confirm",
   "signup_confirm_email": "Account created. Open the confirmation email, tap the link, then return here and sign in.",
   "resend_confirmation": "Resend confirmation email",
-  "confirmation_resent": "Confirmation email sent"
+  "confirmation_resent": "Confirmation email sent",
+  "delete_account": "Delete account",
+  "delete_account_hint": "Deletes your account without wiping project records immediately.",
+  "delete_account_confirm": "Your account will be deleted and you will be signed out. Project records stay with the team and the account can connect to support later. Continue?",
+  "error_account_deleted": "This account is deleted. Contact support to restore it."
 }
