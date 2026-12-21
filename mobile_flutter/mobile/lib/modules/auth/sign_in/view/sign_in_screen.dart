@@ -1,4 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
+import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -52,7 +53,7 @@ class SignInScreen extends StatelessWidget {
                   label: 'email'.tr(),
                   keyboardType: TextInputType.emailAddress,
                   validator: Validators.email,
-                  prefixIcon: Icons.email_outlined,
+                  prefixIcon: PhosphorIconsRegular.envelopeSimple,
                 ),
                 SizedBox(height: 12.height),
                 AppTextField(
@@ -60,7 +61,7 @@ class SignInScreen extends StatelessWidget {
                   label: 'password'.tr(),
                   obscure: true,
                   validator: Validators.requiredField,
-                  prefixIcon: Icons.lock_outline,
+                  prefixIcon: PhosphorIconsRegular.lock,
                 ),
                 Align(
                   alignment: AlignmentDirectional.centerEnd,

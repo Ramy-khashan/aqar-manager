@@ -1,4 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
+import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:flutter/material.dart';
 
 import '../utils/constants/app_colors.dart';
@@ -23,7 +24,7 @@ class ClosedBanner extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Icon(Icons.lock_outline, size: 18, color: ink),
+          Icon(PhosphorIconsRegular.lock, size: 18, color: ink),
           SizedBox(width: 8.width),
           Expanded(
             child: Text(
@@ -54,7 +55,7 @@ class CloseToggleButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return OutlinedButton.icon(
       onPressed: onPressed,
-      icon: Icon(isClosed ? Icons.lock_open_outlined : Icons.check_circle_outline),
+      icon: Icon(isClosed ? PhosphorIconsRegular.lockOpen : PhosphorIconsRegular.checkCircle),
       label: Text((isClosed ? 'reopen_item' : 'close_item').tr()),
       style: OutlinedButton.styleFrom(
         minimumSize: Size(double.infinity, 48.height),

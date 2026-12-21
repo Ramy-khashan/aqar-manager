@@ -1,4 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
+import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -20,7 +21,7 @@ class SyncStatusScreen extends StatelessWidget {
             children: [
               Card(
                 child: ListTile(
-                  leading: const Icon(Icons.cloud_upload_outlined, color: AppColors.primary),
+                  leading: const Icon(PhosphorIconsRegular.cloudArrowUp, color: AppColors.primary),
                   title: Text('pending_sync'.tr()),
                   trailing: Text(
                     '${state.pendingCount}',
@@ -31,7 +32,7 @@ class SyncStatusScreen extends StatelessWidget {
               const SizedBox(height: 8),
               Card(
                 child: ListTile(
-                  leading: const Icon(Icons.error_outline, color: AppColors.error),
+                  leading: const Icon(PhosphorIconsRegular.warningCircle, color: AppColors.error),
                   title: Text('retry'.tr()),
                   trailing: Text(
                     '${state.failedCount}',

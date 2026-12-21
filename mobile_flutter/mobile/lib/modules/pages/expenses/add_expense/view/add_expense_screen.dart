@@ -1,4 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
+import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -42,7 +43,7 @@ class AddExpenseScreen extends StatelessWidget {
                 const SizedBox(height: 12),
                 AppPickerField(
                   title: 'date'.tr(),
-                  icon: Icons.calendar_today_outlined,
+                  icon: PhosphorIconsRegular.calendarBlank,
                   onTap: () async {
                     final picked = await showDatePicker(
                       context: context,
@@ -63,7 +64,7 @@ class AddExpenseScreen extends StatelessWidget {
                 const SizedBox(height: 16),
                 OutlinedButton.icon(
                   onPressed: () => bloc.add(const AddExpenseReceiptPicked()),
-                  icon: const Icon(Icons.photo),
+                  icon: const Icon(PhosphorIconsRegular.image),
                   label: Text(state.receiptPath == null ? 'receipt'.tr() : 'receipt_added'.tr()),
                 ),
                 const SizedBox(height: 16),

@@ -1,4 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
+import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -68,7 +69,7 @@ class SettingsScreen extends StatelessWidget {
                       radius: 28,
                       backgroundColor: AppColors.primary.withValues(alpha: 0.2),
                       child: const Icon(
-                        Icons.person,
+                        PhosphorIconsFill.user,
                         color: AppColors.primary,
                         size: 28,
                       ),
@@ -120,10 +121,10 @@ class SettingsScreen extends StatelessWidget {
               child: Column(
                 children: [
                   ListTile(
-                    leading: const Icon(Icons.language),
+                    leading: const Icon(PhosphorIconsRegular.translate),
                     title: Text('language'.tr()),
                     subtitle: Text(_languageLabel(locale)),
-                    trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                    trailing: const Icon(PhosphorIconsRegular.caretRight, size: 16),
                     onTap: () async {
                       final next = await _pick(
                         context,
@@ -139,10 +140,10 @@ class SettingsScreen extends StatelessWidget {
                   ),
                   const Divider(height: 1),
                   ListTile(
-                    leading: const Icon(Icons.palette_outlined),
+                    leading: const Icon(PhosphorIconsRegular.palette),
                     title: Text('theme'.tr()),
                     subtitle: Text(_themeLabel(themeMode)),
-                    trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                    trailing: const Icon(PhosphorIconsRegular.caretRight, size: 16),
                     onTap: () async {
                       final next = await _pick(
                         context,
@@ -165,12 +166,12 @@ class SettingsScreen extends StatelessWidget {
               child: Column(
                 children: [
                   ListTile(
-                    leading: const Icon(Icons.sync),
+                    leading: const Icon(PhosphorIconsRegular.arrowsClockwise),
                     title: Text('sync_status'.tr()),
                     subtitle: Text(
                       '${'pending_sync'.tr()}: ${state.pendingCount}',
                     ),
-                    trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                    trailing: const Icon(PhosphorIconsRegular.caretRight, size: 16),
                     onTap: () => RouterHandler.navigate(
                       context,
                       AppRouterKeys.syncStatus,
@@ -178,28 +179,28 @@ class SettingsScreen extends StatelessWidget {
                   ),
                   const Divider(height: 1),
                   ListTile(
-                    leading: const Icon(Icons.inventory_2_outlined),
+                    leading: const Icon(PhosphorIconsRegular.archive),
                     title: Text('archive'.tr()),
-                    trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                    trailing: const Icon(PhosphorIconsRegular.caretRight, size: 16),
                     onTap: () =>
                         RouterHandler.navigate(context, AppRouterKeys.archive),
                   ),
                   if (session.hasMultipleOrgs) ...[
                     const Divider(height: 1),
                     ListTile(
-                      leading: const Icon(Icons.business_outlined),
+                      leading: const Icon(PhosphorIconsRegular.briefcase),
                       title: Text('switch_org'.tr()),
                       subtitle: Text('my_orgs'.tr()),
-                      trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                      trailing: const Icon(PhosphorIconsRegular.caretRight, size: 16),
                       onTap: () => _switchOrg(context, session),
                     ),
                   ],
                   const Divider(height: 1),
                   ListTile(
-                    leading: const Icon(Icons.mail_outline),
+                    leading: const Icon(PhosphorIconsRegular.envelopeSimple),
                     title: Text('accept_invite'.tr()),
                     subtitle: Text('invite_token'.tr()),
-                    trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                    trailing: const Icon(PhosphorIconsRegular.caretRight, size: 16),
                     onTap: () => RouterHandler.navigate(
                       context,
                       AppRouterKeys.acceptInvite,
@@ -214,7 +215,7 @@ class SettingsScreen extends StatelessWidget {
               child: Column(
                 children: [
                   ListTile(
-                    leading: const Icon(Icons.logout, color: AppColors.error),
+                    leading: const Icon(PhosphorIconsRegular.signOut, color: AppColors.error),
                     title: Text(
                       'logout'.tr(),
                       style: const TextStyle(color: AppColors.error),
@@ -223,7 +224,7 @@ class SettingsScreen extends StatelessWidget {
                   ),
                   const Divider(height: 1),
                   ListTile(
-                    leading: const Icon(Icons.person_off_outlined, color: AppColors.error),
+                    leading: const Icon(PhosphorIconsRegular.userMinus, color: AppColors.error),
                     title: Text(
                       'delete_account'.tr(),
                       style: const TextStyle(color: AppColors.error),

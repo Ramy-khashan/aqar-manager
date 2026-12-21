@@ -16,18 +16,18 @@ class NavbarState extends Equatable {
   });
 
   factory NavbarState.initial() => const NavbarState(
-        index: 0,
-        offline: false,
-        orgName: '',
-        isOwner: false,
-        isClient: false,
-        canViewTeam: false,
-        canViewStatistics: false,
-        canInvite: false,
-        unread: 0,
-        pendingSync: 0,
-        writesBlocked: false,
-      );
+    index: 0,
+    offline: false,
+    orgName: '',
+    isOwner: false,
+    isClient: false,
+    canViewTeam: false,
+    canViewStatistics: false,
+    canInvite: false,
+    unread: 0,
+    pendingSync: 0,
+    writesBlocked: false,
+  );
 
   final int index;
   final bool offline;
@@ -71,16 +71,16 @@ class NavbarState extends Equatable {
 
   @override
   List<Object?> get props => [
-        index,
-        offline,
-        orgName,
-        isOwner,
-        isClient,
-        canViewTeam,
-        canViewStatistics,
-        canInvite,
-        unread,
-        pendingSync,
-        writesBlocked,
-      ];
+    index,
+    offline,
+    orgName,
+    isOwner,
+    isClient,
+    canViewTeam,
+    canViewStatistics,
+    canInvite,
+    unread,
+    pendingSync,
+    writesBlocked,
+  ];
 }

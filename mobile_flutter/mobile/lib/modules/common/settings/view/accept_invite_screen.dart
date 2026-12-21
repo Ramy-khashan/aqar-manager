@@ -1,4 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
+import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -53,7 +54,7 @@ class AcceptInviteScreen extends StatelessWidget {
                   controller: bloc.tokenController,
                   label: 'invite_token'.tr(),
                   validator: Validators.requiredField,
-                  prefixIcon: Icons.vpn_key_outlined,
+                  prefixIcon: PhosphorIconsRegular.key,
                 ),
                 const SizedBox(height: 16),
                 AppButton(

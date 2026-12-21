@@ -1,4 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
+import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -23,7 +24,7 @@ class TeamScreen extends StatelessWidget {
       floatingActionButton: canInvite
           ? FloatingActionButton(
               onPressed: () => RouterHandler.navigate(context, AppRouterKeys.inviteMember),
-              child: const Icon(Icons.person_add_alt_1),
+              child: const Icon(PhosphorIconsRegular.userPlus),
             ).animate().scale()
           : null,
       body: BlocBuilder<TeamBloc, TeamState>(

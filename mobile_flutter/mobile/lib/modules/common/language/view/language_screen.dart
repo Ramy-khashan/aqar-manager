@@ -1,4 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
+import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -52,7 +53,7 @@ class LanguageScreen extends StatelessWidget {
         borderRadius: BorderRadius.circular(28.radius),
         child: ListTile(
           title: Text(label, style: const TextStyle(color: AppColors.ink, fontWeight: FontWeight.w700)),
-          trailing: const Icon(Icons.chevron_right, color: AppColors.muted),
+          trailing: const Icon(PhosphorIconsRegular.caretRight, color: AppColors.muted),
           onTap: () => LanguageBloc.get(context).add(LanguageSelected(code)),
         ),
       ),

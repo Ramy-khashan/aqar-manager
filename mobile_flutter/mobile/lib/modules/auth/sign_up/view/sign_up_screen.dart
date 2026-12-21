@@ -1,4 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
+import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -68,7 +69,7 @@ class SignUpScreen extends StatelessWidget {
                   controller: bloc.nameController,
                   label: 'full_name'.tr(),
                   validator: Validators.requiredField,
-                  prefixIcon: Icons.person_outline,
+                  prefixIcon: PhosphorIconsRegular.user,
                 ),
                 SizedBox(height: 12.height),
                 AppTextField(
@@ -76,14 +77,14 @@ class SignUpScreen extends StatelessWidget {
                   label: 'email'.tr(),
                   validator: Validators.email,
                   keyboardType: TextInputType.emailAddress,
-                  prefixIcon: Icons.email_outlined,
+                  prefixIcon: PhosphorIconsRegular.envelopeSimple,
                 ),
                 SizedBox(height: 12.height),
                 AppTextField(
                   controller: bloc.phoneController,
                   label: 'phone'.tr(),
                   keyboardType: TextInputType.phone,
-                  prefixIcon: Icons.phone_outlined,
+                  prefixIcon: PhosphorIconsRegular.phone,
                 ),
                 SizedBox(height: 12.height),
                 AppTextField(
@@ -91,7 +92,7 @@ class SignUpScreen extends StatelessWidget {
                   label: 'password'.tr(),
                   obscure: true,
                   validator: Validators.password,
-                  prefixIcon: Icons.lock_outline,
+                  prefixIcon: PhosphorIconsRegular.lock,
                 ),
                 SizedBox(height: 12.height),
                 AppTextField(
@@ -99,7 +100,7 @@ class SignUpScreen extends StatelessWidget {
                   label: 'confirm_password'.tr(),
                   obscure: true,
                   validator: (v) => Validators.passwordMatch(v, bloc.passwordController.text),
-                  prefixIcon: Icons.lock_outline,
+                  prefixIcon: PhosphorIconsRegular.lock,
                 ),
                 SizedBox(height: 20.height),
                 AppButton(

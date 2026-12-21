@@ -1,4 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
+import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../config/router/app_router_keys.dart';
@@ -23,10 +24,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   int _page = 0;
 
   static const _pages = [
-    ('onboard_roles_title', 'onboard_roles_body', Icons.groups_outlined),
-    ('onboard_work_title', 'onboard_work_body', Icons.apartment_outlined),
-    ('onboard_owner_title', 'onboard_owner_body', Icons.visibility_outlined),
-    ('onboard_start_title', 'onboard_start_body', Icons.rocket_launch_outlined),
+    ('onboard_roles_title', 'onboard_roles_body', PhosphorIconsRegular.usersThree),
+    ('onboard_work_title', 'onboard_work_body', PhosphorIconsRegular.buildings),
+    ('onboard_owner_title', 'onboard_owner_body', PhosphorIconsRegular.eye),
+    ('onboard_start_title', 'onboard_start_body', PhosphorIconsRegular.rocketLaunch),
   ];
 
   @override

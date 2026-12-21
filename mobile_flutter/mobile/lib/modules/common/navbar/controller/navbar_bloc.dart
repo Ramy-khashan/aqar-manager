@@ -20,7 +20,9 @@ class NavbarBloc extends Bloc<NavbarEvent, NavbarState> {
     on<NavbarTabChanged>(_onTab);
     on<NavbarConnectivityChanged>(_onConn);
     on<NavbarRefreshRequested>(_onRefresh);
-    on<NavbarSyncCountChanged>((e, emit) => emit(state.copyWith(pendingSync: e.count)));
+    on<NavbarSyncCountChanged>(
+      (e, emit) => emit(state.copyWith(pendingSync: e.count)),
+    );
     NavbarRefresh.bind(({bool resetToHome = true}) {
       add(NavbarRefreshRequested(resetToHome: resetToHome));
     });
@@ -36,7 +38,8 @@ class NavbarBloc extends Bloc<NavbarEvent, NavbarState> {
       add(NavbarConnectivityChanged(result));
     });
     final sync = sl<SyncService>();
-    _syncListener ??= () => add(NavbarSyncCountChanged(sync.pendingCount.value));
+    _syncListener ??= () =>
+        add(NavbarSyncCountChanged(sync.pendingCount.value));
     sync.pendingCount.addListener(_syncListener!);
     add(NavbarSyncCountChanged(sync.pendingCount.value));
     await _emitSession(emit, index: state.index);
@@ -47,7 +50,8 @@ class NavbarBloc extends Bloc<NavbarEvent, NavbarState> {
   }
 
   void _onConn(NavbarConnectivityChanged event, Emitter<NavbarState> emit) {
-    final offline = event.result.contains(ConnectivityResult.none) &&
+    final offline =
+        event.result.contains(ConnectivityResult.none) &&
         event.result.length == 1;
     emit(state.copyWith(offline: offline));
   }
@@ -59,7 +63,10 @@ class NavbarBloc extends Bloc<NavbarEvent, NavbarState> {
     await _emitSession(emit, index: event.resetToHome ? 0 : state.index);
   }
 
-  Future<void> _emitSession(Emitter<NavbarState> emit, {required int index}) async {
+  Future<void> _emitSession(
+    Emitter<NavbarState> emit, {
+    required int index,
+  }) async {
     final session = sl<SessionService>();
     var unread = 0;
     try {

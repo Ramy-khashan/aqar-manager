@@ -1,4 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
+import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -186,7 +187,7 @@ class _PropertyCheck extends StatelessWidget {
         child: Row(
           children: [
             Icon(
-              selected ? Icons.check_box : Icons.check_box_outline_blank,
+              selected ? PhosphorIconsFill.checkSquare : PhosphorIconsRegular.square,
               color: selected
                   ? AppColors.accent(context)
                   : AppColors.mutedText(context),

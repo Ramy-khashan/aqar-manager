@@ -1,4 +1,5 @@
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
@@ -54,7 +55,7 @@ class PropertyDetailsScreen extends StatelessWidget {
                       AppRouterKeys.addStage,
                       pathParameters: {'id': id},
                     ),
-                    child: const Icon(Icons.add),
+                    child: const Icon(PhosphorIconsRegular.plus),
                   )
                 : null,
             body: TabBarView(
@@ -179,7 +180,7 @@ class _StagesTab extends StatelessWidget {
                     ])
                   : null,
               trailing: Icon(
-                Icons.arrow_forward_ios_rounded,
+                PhosphorIconsRegular.caretRight,
                 size: 20,
                 color: AppColors.mutedText(context),
               ),
@@ -324,7 +325,7 @@ class _PhotosTab extends StatelessWidget {
             child: OutlinedButton.icon(
               onPressed: () =>
                   PropertyDetailsBloc.get(context).add(const PropertyPhotoPicked()),
-              icon: const Icon(Icons.add_a_photo_outlined),
+              icon: const Icon(PhosphorIconsRegular.cameraPlus),
               label: Text('photos'.tr()),
             ),
           ),

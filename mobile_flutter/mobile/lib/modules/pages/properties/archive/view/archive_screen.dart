@@ -1,4 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
+import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../../config/router/app_router_keys.dart';
@@ -69,7 +70,7 @@ class _ArchiveScreenState extends State<ArchiveScreen> {
                                   : 'closed_on'
                                       .tr(args: [shortDate(context, p.closedAt!)]),
                               trailing: Icon(
-                                Icons.lock_outline,
+                                PhosphorIconsRegular.lock,
                                 size: 18,
                                 color: AppColors.mutedText(context),
                               ),

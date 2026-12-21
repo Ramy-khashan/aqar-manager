@@ -1,4 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
+import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -21,6 +22,7 @@ import '../../notification/view/notification_screen.dart';
 import '../../settings/controller/settings_bloc.dart';
 import '../../settings/view/settings_screen.dart';
 import '../controller/navbar_bloc.dart';
+import 'widget/glass_nav.dart';
 
 class NavbarScreen extends StatelessWidget {
   const NavbarScreen({super.key});
@@ -31,9 +33,15 @@ class NavbarScreen extends StatelessWidget {
       providers: [
         BlocProvider(create: (_) => HomeBloc()..add(const HomeLoaded())),
         BlocProvider(create: (_) => TeamBloc()..add(const TeamLoaded())),
-        BlocProvider(create: (_) => StatisticsBloc()..add(const StatisticsLoaded())),
-        BlocProvider(create: (_) => NotificationBloc()..add(const NotificationLoaded())),
-        BlocProvider(create: (_) => SettingsBloc()..add(const SettingsStarted())),
+        BlocProvider(
+          create: (_) => StatisticsBloc()..add(const StatisticsLoaded()),
+        ),
+        BlocProvider(
+          create: (_) => NotificationBloc()..add(const NotificationLoaded()),
+        ),
+        BlocProvider(
+          create: (_) => SettingsBloc()..add(const SettingsStarted()),
+        ),
       ],
       child: BlocBuilder<NavbarBloc, NavbarState>(
         builder: (context, state) {
@@ -44,28 +52,53 @@ class NavbarScreen extends StatelessWidget {
             const NotificationScreen(),
             const SettingsScreen(),
           ];
-          final destinations = [
-            _dest(Icons.home_outlined, Icons.home, 'home'.tr()),
-            if (state.canViewTeam)
-              _dest(Icons.groups_outlined, Icons.groups, 'team'.tr()),
-            if (state.canViewStatistics)
-              _dest(Icons.insights_outlined, Icons.insights, 'statistics'.tr()),
-            NavigationDestination(
-              icon: Badge(
-                isLabelVisible: state.unread > 0,
-                label: Text('${state.unread}'),
-                child: const Icon(Icons.notifications_outlined),
-              ),
-              selectedIcon: const Icon(Icons.notifications),
-              label: 'notifications'.tr(),
+          final destinations = <NavTab>[
+            (
+              icon: PhosphorIconsRegular.house,
+              selected: PhosphorIconsFill.house,
+              label: 'home'.tr(),
+              badge: 0,
             ),
-            _dest(Icons.settings_outlined, Icons.settings, 'settings'.tr()),
+            if (state.canViewTeam)
+              (
+                icon: PhosphorIconsRegular.usersThree,
+                selected: PhosphorIconsFill.usersThree,
+                label: 'team'.tr(),
+                badge: 0,
+              ),
+            if (state.canViewStatistics)
+              (
+                icon: PhosphorIconsRegular.chartLineUp,
+                selected: PhosphorIconsFill.chartLineUp,
+                label: 'statistics'.tr(),
+                badge: 0,
+              ),
+            (
+              icon: PhosphorIconsRegular.bell,
+              selected: PhosphorIconsFill.bell,
+              label: 'notifications'.tr(),
+              badge: state.unread,
+            ),
+            (
+              icon: PhosphorIconsRegular.gear,
+              selected: PhosphorIconsFill.gear,
+              label: 'settings'.tr(),
+              badge: 0,
+            ),
           ];
+          void select(int i) =>
+              NavbarBloc.get(context).add(NavbarTabChanged(i));
+          // Tablets and landscape phones get a side rail; phones in portrait a bottom bar.
+          final rail = context.isTablet || context.isLandscape;
           final index = state.index.clamp(0, tabs.length - 1);
           final content = Column(
             children: [
               if (state.writesBlocked)
-                _banner(context, 'maintenance_read_only'.tr(), AppColors.warning)
+                _banner(
+                  context,
+                  'maintenance_read_only'.tr(),
+                  AppColors.warning,
+                )
               else if (state.offline)
                 _banner(context, 'offline_banner'.tr(), AppColors.warning),
               Expanded(
@@ -95,60 +128,36 @@ class NavbarScreen extends StatelessWidget {
               actions: [
                 _SyncBadge(pending: state.pendingSync, offline: state.offline),
                 IconButton(
-                  onPressed: () => NavbarBloc.get(context)
-                      .add(NavbarTabChanged(destinations.length - 2)),
+                  onPressed: () => NavbarBloc.get(
+                    context,
+                  ).add(NavbarTabChanged(destinations.length - 2)),
                   icon: Icon(
-                    Icons.notifications_none_rounded,
+                    PhosphorIconsRegular.bell,
                     color: AppColors.accent(context),
                   ),
                 ),
               ],
             ),
             floatingActionButton: _fab(context, state, index),
-            body: context.isTablet
+            body: rail
                 ? Row(
                     children: [
-                      NavigationRail(
-                        extended: context.screenWidth >= 980,
-                        selectedIndex: index,
-                        onDestinationSelected: (i) =>
-                            NavbarBloc.get(context).add(NavbarTabChanged(i)),
-                        labelType: context.screenWidth >= 980
-                            ? NavigationRailLabelType.none
-                            : NavigationRailLabelType.all,
-                        leading: Padding(
-                          padding: EdgeInsets.only(top: 12.height, bottom: 24.height),
-                          child: const AppLogo(size: 64),
-                        ),
-                        destinations: destinations
-                            .map(
-                              (d) => NavigationRailDestination(
-                                icon: d.icon,
-                                selectedIcon: d.selectedIcon,
-                                label: Text(d.label),
-                              ),
-                            )
-                            .toList(),
+                      GlassNavRail(
+                        tabs: destinations,
+                        index: index,
+                        onSelect: select,
+                        leading: const AppLogo(size: 48),
                       ),
-                      const VerticalDivider(width: 1),
                       Expanded(child: content),
                     ],
                   )
                 : content,
-            bottomNavigationBar: context.isTablet
+            bottomNavigationBar: rail
                 ? null
-                : DecoratedBox(
-                    decoration: BoxDecoration(
-                      border: Border(
-                        top: BorderSide(color: AppColors.border(context)),
-                      ),
-                    ),
-                    child: NavigationBar(
-                      selectedIndex: index,
-                      destinations: destinations,
-                      onDestinationSelected: (i) =>
-                          NavbarBloc.get(context).add(NavbarTabChanged(i)),
-                    ),
+                : GlassTabBar(
+                    tabs: destinations,
+                    index: index,
+                    onSelect: select,
                   ),
           );
         },
@@ -164,7 +173,10 @@ class NavbarScreen extends StatelessWidget {
       child: Text(
         text,
         textAlign: TextAlign.center,
-        style: const TextStyle(color: AppColors.ink, fontWeight: FontWeight.w700),
+        style: const TextStyle(
+          color: AppColors.ink,
+          fontWeight: FontWeight.w700,
+        ),
       ),
     ).animate().fadeIn().slideY(begin: -0.4);
   }
@@ -174,7 +186,7 @@ class NavbarScreen extends StatelessWidget {
     if (!state.isOwner && !state.canInvite) return null;
     return FloatingActionButton(
       onPressed: () => _openQuickActions(context, state),
-      child: const Icon(Icons.add),
+      child: const Icon(PhosphorIconsRegular.plus),
     ).animate().scale();
   }
 
@@ -188,7 +200,10 @@ class NavbarScreen extends StatelessWidget {
           children: [
             if (state.isOwner)
               ListTile(
-                leading: Icon(Icons.apartment_outlined, color: AppColors.accent(ctx)),
+                leading: Icon(
+                  PhosphorIconsRegular.buildings,
+                  color: AppColors.accent(ctx),
+                ),
                 title: Text('add_property'.tr()),
                 onTap: () {
                   Navigator.pop(ctx);
@@ -197,7 +212,10 @@ class NavbarScreen extends StatelessWidget {
               ),
             if (state.canInvite)
               ListTile(
-                leading: Icon(Icons.person_add_alt_1, color: AppColors.accent(ctx)),
+                leading: Icon(
+                  PhosphorIconsRegular.userPlus,
+                  color: AppColors.accent(ctx),
+                ),
                 title: Text('invite_member'.tr()),
                 onTap: () {
                   Navigator.pop(ctx);
@@ -207,14 +225,6 @@ class NavbarScreen extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-
-  NavigationDestination _dest(IconData icon, IconData selected, String label) {
-    return NavigationDestination(
-      icon: Icon(icon),
-      selectedIcon: Icon(selected),
-      label: label,
     );
   }
 }
@@ -234,20 +244,21 @@ class _SyncBadge extends StatelessWidget {
       tooltip: offline
           ? 'offline_banner'.tr()
           : pending > 0
-              ? '${'pending_sync'.tr()} ($pending)'
-              : 'sync_success'.tr(),
-      onPressed: () => RouterHandler.navigate(context, AppRouterKeys.syncStatus),
+          ? '${'pending_sync'.tr()} ($pending)'
+          : 'sync_success'.tr(),
+      onPressed: () =>
+          RouterHandler.navigate(context, AppRouterKeys.syncStatus),
       icon: Badge(
         isLabelVisible: pending > 0,
         label: Text('$pending'),
         child: Icon(
           syncing
-              ? Icons.sync_rounded
+              ? PhosphorIconsRegular.arrowsClockwise
               : offline
-                  ? Icons.cloud_off_outlined
-                  : pending > 0
-                      ? Icons.cloud_upload_outlined
-                      : Icons.cloud_done_outlined,
+              ? PhosphorIconsRegular.cloudSlash
+              : pending > 0
+              ? PhosphorIconsRegular.cloudArrowUp
+              : PhosphorIconsRegular.cloudCheck,
           color: color,
         ),
       ),

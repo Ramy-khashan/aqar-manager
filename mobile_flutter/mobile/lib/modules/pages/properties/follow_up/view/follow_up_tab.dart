@@ -1,4 +1,5 @@
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
@@ -57,7 +58,7 @@ class _FollowUpTabState extends State<FollowUpTab> {
                     padding: const EdgeInsets.all(12),
                     child: Row(
                       children: [
-                        const Icon(Icons.visibility_outlined, color: AppColors.primary),
+                        const Icon(PhosphorIconsRegular.eye, color: AppColors.primary),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
@@ -125,7 +126,7 @@ class _FollowUpTabState extends State<FollowUpTab> {
                     trailing: state.canAddNotes
                         ? IconButton(
                             icon: Icon(
-                              Icons.sticky_note_2_outlined,
+                              PhosphorIconsRegular.note,
                               color: state.noteStageId == s.id ? AppColors.primary : null,
                             ),
                             onPressed: () => PropertyDetailsBloc.get(context).add(
@@ -147,7 +148,7 @@ class _FollowUpTabState extends State<FollowUpTab> {
                   final label = key.tr();
                   return ListTile(
                     dense: true,
-                    leading: const Icon(Icons.timeline, color: AppColors.primary),
+                    leading: const Icon(PhosphorIconsRegular.path, color: AppColors.primary),
                     title: Text(label == key ? a.action : label),
                     subtitle: Text(a.authorName ?? ''),
                     trailing: Text(
@@ -272,7 +273,7 @@ class FollowUpNotesList extends StatelessWidget {
               child: ListTile(
                 leading: const CircleAvatar(
                   backgroundColor: Color(0x33D4AF37),
-                  child: Icon(Icons.notes, color: AppColors.primary),
+                  child: Icon(PhosphorIconsRegular.notepad, color: AppColors.primary),
                 ),
                 title: Text(n.body),
                 subtitle: Text(
@@ -303,7 +304,7 @@ class _PurchaseTile extends StatelessWidget {
       color: selected ? AppColors.primary.withValues(alpha: 0.12) : null,
       child: ListTile(
         leading: expense.receiptImageUrl == null
-            ? const Icon(Icons.receipt_long)
+            ? const Icon(PhosphorIconsRegular.receipt)
             : ClipRRect(
                 borderRadius: BorderRadius.circular(8),
                 child: CachedNetworkImage(
@@ -321,7 +322,7 @@ class _PurchaseTile extends StatelessWidget {
         trailing: onNote == null
             ? null
             : IconButton(
-                icon: const Icon(Icons.sticky_note_2_outlined),
+                icon: const Icon(PhosphorIconsRegular.note),
                 onPressed: onNote,
               ),
         onTap: expense.receiptImageUrl == null

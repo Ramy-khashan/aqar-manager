@@ -1,4 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
+import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -26,9 +27,9 @@ class _StageDetailsScreenState extends State<StageDetailsScreen> {
   final _noteController = TextEditingController();
 
   static const _columns = <(String, String, IconData)>[
-    ('pending', 'kanban_pending', Icons.hourglass_empty_rounded),
-    ('in_progress', 'kanban_progress', Icons.play_circle_outline_rounded),
-    ('done', 'kanban_done', Icons.check_circle_outline_rounded),
+    ('pending', 'kanban_pending', PhosphorIconsRegular.hourglass),
+    ('in_progress', 'kanban_progress', PhosphorIconsRegular.playCircle),
+    ('done', 'kanban_done', PhosphorIconsRegular.checkCircle),
   ];
 
   @override
@@ -65,13 +66,13 @@ class _StageDetailsScreenState extends State<StageDetailsScreen> {
                     pathParameters: {'id': bloc.stageId},
                     queryParameters: {'propertyId': bloc.propertyId},
                   ),
-                  icon: const Icon(Icons.payments_outlined),
+                  icon: const Icon(PhosphorIconsRegular.money),
                 ),
               if (state.canEdit && !state.isLocked)
                 IconButton(
                   tooltip: 'add_task'.tr(),
                   onPressed: () => _openCreate(context),
-                  icon: const Icon(Icons.add_task_rounded),
+                  icon: const Icon(PhosphorIconsRegular.listChecks),
                 ),
             ],
           ),

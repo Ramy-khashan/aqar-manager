@@ -1,4 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
+import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 
@@ -110,7 +111,7 @@ class AuthScaffold extends StatelessWidget {
                     child: IconButton(
                       color: Colors.white,
                       onPressed: () => Navigator.maybePop(context),
-                      icon: const Icon(Icons.arrow_back_ios_new_rounded),
+                      icon: const Icon(PhosphorIconsRegular.caretLeft),
                     ),
                   ),
                 Center(
@@ -330,7 +331,7 @@ class _AppTextFieldState extends State<AppTextField> {
             ? IconButton(
                 onPressed: () => setState(() => _hidden = !_hidden),
                 icon: Icon(
-                  _hidden ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+                  _hidden ? PhosphorIconsRegular.eye : PhosphorIconsRegular.eyeSlash,
                   color: AppColors.mutedText(context),
                   size: 20,
                 ),
@@ -356,7 +357,7 @@ class AppPickerField extends StatelessWidget {
     required this.onTap,
     required this.child,
     this.errorText,
-    this.icon = Icons.keyboard_arrow_down_rounded,
+    this.icon = PhosphorIconsRegular.caretDown,
   });
 
   final String title;
@@ -477,7 +478,7 @@ class AppDropdown<T> extends StatelessWidget {
                                   child: item.child,
                                 ),
                                 trailing: isSelected
-                                    ? Icon(Icons.check_rounded,
+                                    ? Icon(PhosphorIconsBold.check,
                                         color: AppColors.accent(ctx))
                                     : null,
                                 onTap: () => Navigator.pop(ctx, item.value),
