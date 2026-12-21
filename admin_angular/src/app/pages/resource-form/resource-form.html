@@ -1,0 +1,40 @@
+@if (resource(); as r) {
+  <a class="back muted" [routerLink]="['/r', r.key]"><span class="material-symbols-rounded">arrow_back</span> {{ r.label }}</a>
+  <h1 class="page-title">{{ isEdit() ? 'Edit' : 'New' }} {{ r.singular ?? r.label }}</h1>
+  <form class="card form" (ngSubmit)="save()">
+    @for (f of fields(); track f.name) {
+      <label [class.wide]="f.type === 'text' || f.type === 'json' || f.type === 'jsonArray'">
+        <span>{{ f.label }} @if (f.required) { <b class="req">*</b> }</span>
+        @switch (f.type) {
+          @case ('text') { <textarea rows="4" [name]="f.name" [attr.name]="f.name" [(ngModel)]="model[f.name]"></textarea> }
+          @case ('int') { <input type="number" step="1" [name]="f.name" [attr.name]="f.name" [(ngModel)]="model[f.name]" /> }
+          @case ('decimal') { <input type="number" step="0.01" [name]="f.name" [attr.name]="f.name" [(ngModel)]="model[f.name]" /> }
+          @case ('date') { <input type="datetime-local" [name]="f.name" [attr.name]="f.name" [(ngModel)]="model[f.name]" /> }
+          @case ('bool') {
+            <span class="switch"><input type="checkbox" [name]="f.name" [attr.name]="f.name" [(ngModel)]="model[f.name]" /> {{ model[f.name] ? 'Yes' : 'No' }}</span>
+          }
+          @case ('enum') {
+            <select [name]="f.name" [attr.name]="f.name" [(ngModel)]="model[f.name]">
+              <option [ngValue]="undefined">—</option>
+              @for (o of f.options; track o) { <option [ngValue]="o">{{ o }}</option> }
+            </select>
+          }
+          @case ('relation') {
+            <select [name]="keyOf(f)" [attr.name]="keyOf(f)" [(ngModel)]="model[keyOf(f)]">
+              <option [ngValue]="undefined">—</option>
+              @for (o of options()[f.name] ?? []; track o.id) { <option [ngValue]="o.id">{{ label(o, f) }}</option> }
+            </select>
+          }
+          @case ('json') { <textarea rows="5" class="mono" [name]="f.name" [attr.name]="f.name" [(ngModel)]="jsonText[f.name]" placeholder="{ }"></textarea> }
+          @case ('jsonArray') { <textarea rows="5" class="mono" [name]="f.name" [attr.name]="f.name" [(ngModel)]="jsonText[f.name]" placeholder="[ ]"></textarea> }
+          @default { <input type="text" [name]="f.name" [attr.name]="f.name" [(ngModel)]="model[f.name]" /> }
+        }
+      </label>
+    }
+    @if (error()) { <div class="error wide">{{ error() }}</div> }
+    <div class="buttons wide">
+      <a class="btn ghost" [routerLink]="['/r', r.key]">Cancel</a>
+      <button class="btn primary" type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save' }}</button>
+    </div>
+  </form>
+}

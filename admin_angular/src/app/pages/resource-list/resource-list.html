@@ -1,0 +1,64 @@
+@if (resource(); as r) {
+  <div class="head">
+    <div>
+      <h1 class="page-title">{{ r.label }}</h1>
+      <p class="muted">{{ total() }} {{ total() === 1 ? 'record' : 'records' }}</p>
+    </div>
+    <div class="actions">
+      <form (ngSubmit)="goTo(1)" class="search">
+        <span class="material-symbols-rounded">search</span>
+        <input name="search" [(ngModel)]="search" placeholder="Search…" />
+      </form>
+      @if (r.canCreate !== false) {
+        <a class="btn primary" [routerLink]="['/r', r.key, 'new']">
+          <span class="material-symbols-rounded">add</span> New
+        </a>
+      }
+    </div>
+  </div>
+
+  <div class="card table-card">
+    @if (error()) { <div class="error">{{ error() }}</div> }
+    <table>
+      <thead>
+        <tr>
+          @for (c of columns(); track c.name) { <th>{{ c.label }}</th> }
+          <th class="right">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of rows(); track row.id) {
+          <tr>
+            @for (c of columns(); track c.name) {
+              <td>
+                @switch (c.type) {
+                  @case ('bool') { <span class="pill" [class.on]="cell(row, c)">{{ cell(row, c) ? 'Yes' : 'No' }}</span> }
+                  @case ('enum') { <span class="pill tag">{{ cell(row, c) }}</span> }
+                  @case ('date') { {{ $any(cell(row, c)) | date: 'mediumDate' }} }
+                  @case ('decimal') { {{ $any(cell(row, c)) | number: '1.0-2' }} }
+                  @default { {{ cell(row, c) }} }
+                }
+              </td>
+            }
+            <td class="right nowrap">
+              <a class="icon-btn" [routerLink]="['/r', r.key, row.id]" aria-label="Edit"><span class="material-symbols-rounded">edit</span></a>
+              <button class="icon-btn danger" (click)="remove(row)" aria-label="Delete"><span class="material-symbols-rounded">delete</span></button>
+            </td>
+          </tr>
+        } @empty {
+          <tr><td [attr.colspan]="columns().length + 1" class="empty">{{ loading() ? 'Loading…' : 'No records yet' }}</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  @if (pages() > 1) {
+    <div class="pager">
+      <button class="btn ghost" [disabled]="page() === 1" (click)="goTo(page() - 1)">Previous</button>
+      <span class="muted">Page {{ page() }} of {{ pages() }}</span>
+      <button class="btn ghost" [disabled]="page() === pages()" (click)="goTo(page() + 1)">Next</button>
+    </div>
+  }
+} @else {
+  <p>Unknown resource.</p>
+}

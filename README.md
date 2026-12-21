@@ -1,67 +1,50 @@
 # Aqar Manager
 
-تطبيق Flutter + **Supabase** لإدارة العقارات أثناء البناء والتشطيب: المراحل، الميزانية، الفريق، ومتابعة المالك.
+Construction and finishing management: properties, stages, tasks, expenses and owner follow-up, with four roles (owner, supervisor, specialist, property owner) and three languages (ar / en / fr).
 
-**مصدر الحقيقة:** الموبايل يتكلم مع Supabase مباشرة (Auth + Postgres RLS + RPCs + Storage).
+> Personal portfolio project by **Ramy Khashan**.
 
-- دليل العميل: [`docs/CLIENT_GUIDE.md`](docs/CLIENT_GUIDE.md)
-- توثيق الباك إند (الجداول، الصلاحيات، الإشعارات): [`docs/BACKEND.md`](docs/BACKEND.md)
+## What's inside
 
-## المتطلبات
+| Part | Folder | Stack |
+|---|---|---|
+| Mobile app | `mobile_flutter/` | Flutter · Supabase · Firebase (FCM, Remote Config) |
+| Web dashboard | `admin_angular/` | Angular 22.3.4 · supabase-js |
+| Backend | Supabase (inside `mobile_flutter/supabase/`) | Postgres · Row Level Security · RPCs · Edge Functions |
 
-- Flutter 3.9+
-- حساب Supabase (المشروع الحالي: `ohoptzzebxcfrdxzdfdu`)
-- مشروع Firebase للإشعارات والإعدادات عن بُعد (`aqar-manager-8bbb4`)
+There is no separate NestJS server: the apps talk to Supabase directly and Row Level Security protects the data. `backend_nestjs/` is unused.
 
-## التشغيل
+## Architecture
+
+```mermaid
+flowchart LR
+  A[Flutter app] -->|supabase-js / RLS| S[(Supabase Postgres)]
+  W[Angular dashboard] -->|supabase-js / RLS| S
+  S --> F[Edge functions: notify-push, check-deadlines]
+  F --> P[FCM push]
+```
+
+## Web dashboard
 
 ```bash
-cd mobile
-flutter pub get
-flutter run
+cd admin_angular
+npm install
+# put your Supabase URL and anon key in src/environments/environment.ts
+npm start
 ```
 
-بيانات Supabase لها قيم افتراضية في `mobile/lib/core/utils/constants/app_config.dart`، وينفع تتجاوزها وقت البناء:
+Sign in with an existing app account. Tables: properties, stages, tasks, expenses, follow-up notes. What each user sees is decided by the same RLS policies as the mobile app.
 
-```bash
-flutter run --dart-define=SUPABASE_URL=... --dart-define=SUPABASE_ANON_KEY=...
-```
+## Roadmap
 
-## قاعدة البيانات
+- [x] Mobile app (existing)
+- [x] Web dashboard: sign-in, overview, CRUD for properties, stages, tasks, expenses, notes
+- [ ] Budget vs actual charts per property and stage
+- [ ] Expense receipts gallery (Supabase Storage)
+- [ ] Arabic labels in the dashboard
+- [ ] Deploy the dashboard and link it here
 
-شغّل ملفات `supabase/migrations/` بالترتيب في SQL Editor:
+## Before publishing on GitHub
 
-| الملف | الغرض |
-|---|---|
-| `20260315000000_init.sql` | الجداول، الـ RLS، الـ RPCs |
-| `20260315200000_property_owner_follow_up.sql` | متابعة المالك والملاحظات |
-| `20260316120000_fix_signup_profile_trigger.sql` | إصلاح إنشاء البروفايل عند التسجيل |
-| `20260922000000_phase1_app_config.sql` | تحديث إجباري / صيانة / أعلام ميزات |
-| `20260922010000_notifications_push_webhook.sql` | استدعاء `notify-push` عند إدخال إشعار |
-
-## الإشعارات
-
-```bash
-supabase link --project-ref ohoptzzebxcfrdxzdfdu
-supabase functions deploy notify-push --use-api
-```
-
-الفانكشن محتاجة secret اسمه `FIREBASE_SERVICE_ACCOUNT` (محتوى ملف الـ service account من Firebase).
-
-## الهيكل
-
-```
-mobile/     Flutter (Bloc, GetIt, go_router, Hive offline sync)
-supabase/   migrations + edge functions
-docs/       دليل العميل
-```
-
-## أوفلاين
-
-أي مصروف أو مهمة تُحفظ محليًا في Hive وتدخل قائمة `sync_queue`، ثم تُرفع تلقائيًا عند عودة الاتصال مع `clientId` لمنع التكرار.
-
-## الاختبار
-
-```bash
-cd mobile && flutter analyze && flutter test
-```
+- `mobile/android/key.properties` and keystores must stay out of git (already in `.gitignore`).
+- The Supabase **anon** key is fine in the app. Never commit the **service_role** key.
