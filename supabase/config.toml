@@ -14,7 +14,8 @@ enabled = true
 
 [auth]
 enabled = true
-site_url = "http://localhost:3000"
+site_url = "aqarmanager://login-callback"
+additional_redirect_urls = ["aqarmanager://login-callback", "aqarmanager://login-callback/**"]
 
 [functions.check-deadlines]
 verify_jwt = true

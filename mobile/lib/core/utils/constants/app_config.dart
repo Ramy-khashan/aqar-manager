@@ -10,8 +10,9 @@ class AppConfig {
   );
   static const appName = 'Aqar Manager';
 
-  /// Used as `emailRedirectTo`. Must be in Authentication → Redirect URLs.
-  /// HTTPS is required: Gmail's in-app browser cannot open custom schemes,
-  /// and the previous Site URL (`http://localhost:3000`) fails on a phone.
-  static String get authRedirect => supabaseUrl;
+  /// Used as `emailRedirectTo`. Must be listed exactly in
+  /// Authentication → URL Configuration → Redirect URLs, otherwise Supabase
+  /// silently falls back to the Site URL. Matches the deep link declared in
+  /// AndroidManifest.xml / Info.plist, so supabase_flutter picks it up.
+  static const authRedirect = 'aqarmanager://login-callback';
 }
